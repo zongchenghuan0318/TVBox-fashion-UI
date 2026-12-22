@@ -47,12 +47,6 @@
     </style>
 
     <!-- 系统 AlertDialog：深色主题，避免继承 Light 主题导致白底 -->
-    <style name="DarkAlertDialog" parent="Theme.AppCompat.Dialog.Alert">
-        <item name="android:windowBackground">@drawable/shape_dialog_bg_main</item>
-        <item name="colorAccent">@android:color/white</item>
-        <item name="android:textColorPrimary">@color/color_FFFFFF</item>
-        <item name="android:textColorSecondary">@color/color_6CFFFFFF</item>
-    </style>
 
     <!-- 设置页：分组标题（Apple TV 极简字标，弱化装饰、强化快速扫描） -->
     <style name="SettingSectionTitle">
@@ -65,15 +59,6 @@
     </style>
 
     <!-- 设置页：分组标题容器 -->
-    <style name="SettingSectionHeader">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:orientation">horizontal</item>
-        <item name="android:gravity">center_vertical</item>
-        <item name="android:layout_marginTop">16mm</item>
-        <item name="android:layout_marginBottom">8mm</item>
-        <item name="android:paddingLeft">6mm</item>
-    </style>
 
     <!-- 设置页：一组设置行共用的半透明磨砂玻璃卡片面板 -->
     <style name="SettingGroup">
@@ -112,12 +97,6 @@
     </style>
 
     <!-- 设置页：并排两行的外层容器 -->
-    <style name="SettingRowPair">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:focusable">false</item>
-        <item name="android:orientation">horizontal</item>
-    </style>
 
     <!-- 设置页：行标题 -->
     <style name="SettingRowTitle">
