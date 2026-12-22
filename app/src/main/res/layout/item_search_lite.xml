@@ -1,19 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/selector_user_focus"
-    android:focusable="true">
+    android:layout_marginBottom="6mm"
+    android:minHeight="54mm"
+    android:background="@drawable/selector_setting_row_unified"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="18mm"
+    android:paddingTop="10mm"
+    android:paddingRight="16mm"
+    android:paddingBottom="10mm">
 
     <TextView
         android:id="@+id/tvName"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:duplicateParentState="true"
         android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
         android:gravity="center_vertical"
-        android:padding="@dimen/vs_10"
         android:singleLine="true"
         android:textColor="@color/color_FFFFFF"
-        android:textSize="@dimen/ts_20" />
-</FrameLayout>
+        android:textSize="18mm" />
+
+    <TextView
+        android:id="@+id/tvLiteNote"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="12mm"
+        android:maxWidth="220mm"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textColor="@color/settings_text_secondary"
+        android:textSize="14mm"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tvLiteSite"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="10mm"
+        android:maxWidth="160mm"
+        android:background="@drawable/shape_settings_inset"
+        android:ellipsize="end"
+        android:paddingLeft="10mm"
+        android:paddingTop="4mm"
+        android:paddingRight="10mm"
+        android:paddingBottom="4mm"
+        android:singleLine="true"
+        android:textColor="@color/settings_text_secondary"
+        android:textSize="13mm" />
+</LinearLayout>

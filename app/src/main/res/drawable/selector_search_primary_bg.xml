@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 搜索主操作按钮（搜索 / 立即搜索 / 重新搜索）：聚焦亮白胶囊，常态微亮强调 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape>
+            <corners android:radius="10mm" />
+            <solid android:color="#E6FFFFFF" />
+            <stroke android:width="1.5mm" android:color="#FFFFFFFF" />
+        </shape>
+    </item>
+    <item android:state_focused="true">
+        <shape>
+            <corners android:radius="10mm" />
+            <solid android:color="#FFFFFFFF" />
+            <stroke android:width="1.5mm" android:color="#FFFFFFFF" />
+        </shape>
+    </item>
+    <item android:state_selected="true">
+        <shape>
+            <corners android:radius="10mm" />
+            <solid android:color="#F2FFFFFF" />
+            <stroke android:width="1.5mm" android:color="#FFFFFFFF" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <corners android:radius="10mm" />
+            <solid android:color="#2CFFFFFF" />
+            <stroke android:width="1mm" android:color="#4DFFFFFF" />
+        </shape>
+    </item>
+</selector>

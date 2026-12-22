@@ -132,6 +132,7 @@ public class SearchActivity extends BaseActivity {
     private View remoteRoot;
     private View btnBackToKeyboard;
     private TextView tvAddress;
+    private View flQrCodeCard;
     private ImageView ivQRCode;
     private String remoteQrAddress = "";
     private int remoteQrSizePx;
@@ -393,6 +394,7 @@ public class SearchActivity extends BaseActivity {
         remoteRoot = findViewById(R.id.remoteRoot);
         btnBackToKeyboard = findViewById(R.id.btnBackToKeyboard);
         tvAddress = findViewById(R.id.tvAddress);
+        flQrCodeCard = findViewById(R.id.flQrCodeCard);
         ivQRCode = findViewById(R.id.ivQRCode);
         if (ivQRCode != null) {
             ivQRCode.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> generateRemoteQRCode());
@@ -671,6 +673,7 @@ public class SearchActivity extends BaseActivity {
             lastScaledResultItem.animate().cancel();
             lastScaledResultItem.setScaleX(1.0f);
             lastScaledResultItem.setScaleY(1.0f);
+            lastScaledResultItem.setTranslationZ(0f);
             lastScaledResultItem = null;
         }
     }
@@ -724,7 +727,7 @@ public class SearchActivity extends BaseActivity {
             public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
                 if (itemView != null && !listMode && !SeniorMode.isEnabled()) {
                     itemView.animate().cancel();
-                    itemView.animate().scaleX(1.0f).scaleY(1.0f).setDuration(150).start();
+                    itemView.animate().scaleX(1.0f).scaleY(1.0f).translationZ(0f).setDuration(150).start();
                     if (lastScaledResultItem == itemView) {
                         lastScaledResultItem = null;
                     }
@@ -738,9 +741,10 @@ public class SearchActivity extends BaseActivity {
                         lastScaledResultItem.animate().cancel();
                         lastScaledResultItem.setScaleX(1.0f);
                         lastScaledResultItem.setScaleY(1.0f);
+                        lastScaledResultItem.setTranslationZ(0f);
                     }
                     itemView.animate().cancel();
-                    itemView.animate().scaleX(1.05f).scaleY(1.05f).setDuration(150).start();
+                    itemView.animate().scaleX(1.05f).scaleY(1.05f).translationZ(12f).setDuration(150).start();
                     lastScaledResultItem = itemView;
                 }
             }
@@ -1523,6 +1527,7 @@ public class SearchActivity extends BaseActivity {
             remoteQrSizePx = 0;
             ivQRCode.setImageDrawable(null);
             ivQRCode.setVisibility(View.INVISIBLE);
+            if (flQrCodeCard != null) flQrCodeCard.setVisibility(View.INVISIBLE);
             tvAddress.setText("未获取到局域网地址，请确认电视已连接 Wi-Fi 或有线网络后重试");
             return;
         }
@@ -1532,6 +1537,7 @@ public class SearchActivity extends BaseActivity {
             ivQRCode.setImageDrawable(null);
         }
         tvAddress.setText("手机与电视连接同一局域网\n扫码或在浏览器访问\n" + address);
+        if (flQrCodeCard != null) flQrCodeCard.setVisibility(View.VISIBLE);
         ivQRCode.setVisibility(View.VISIBLE);
         generateRemoteQRCode();
     }

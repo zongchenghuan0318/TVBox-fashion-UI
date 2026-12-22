@@ -4,7 +4,7 @@
     android:layout_height="@dimen/vs_42"
     android:layout_gravity="center"
     android:layout_margin="@dimen/vs_2"
-    android:background="@drawable/selector_user_focus"
+    android:background="@drawable/selector_search_key_char"
     android:focusable="true">
 
     <TextView
@@ -12,6 +12,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_gravity="center"
+        android:duplicateParentState="true"
+        android:fontFamily="sans-serif-medium"
         android:gravity="center"
         android:singleLine="true"
         android:textAlignment="gravity"

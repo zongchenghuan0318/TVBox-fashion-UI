@@ -8,14 +8,15 @@
     android:padding="@dimen/vs_4">
 
     <FrameLayout
+        android:id="@+id/flPosterContainer"
         android:layout_width="match_parent"
-        android:layout_height="276mm">
+        android:layout_height="276mm"
+        android:background="#151820">
 
         <ImageView
             android:id="@+id/ivThumb"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:padding="@dimen/vs_2"
             android:scaleType="centerCrop" />
 
         <LinearLayout
@@ -49,8 +50,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
-            android:orientation="vertical"
-            android:padding="@dimen/vs_2">
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/tvNote"
@@ -81,9 +81,9 @@
                 android:ellipsize="marquee"
                 android:marqueeRepeatLimit="marquee_forever"
                 android:paddingLeft="10mm"
-                android:paddingTop="18mm"
+                android:paddingTop="20mm"
                 android:paddingRight="10mm"
-                android:paddingBottom="8mm"
+                android:paddingBottom="9mm"
                 android:singleLine="true"
                 android:textColor="@android:color/white"
                 android:textSize="17mm"

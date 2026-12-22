@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 扫码搜二维码圆角白底承载卡，提高暗背景下的辨识度与扫码成功率 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="14mm" />
+    <solid android:color="#F7FFFFFF" />
+    <stroke
+        android:width="1mm"
+        android:color="#33FFFFFF" />
+</shape>

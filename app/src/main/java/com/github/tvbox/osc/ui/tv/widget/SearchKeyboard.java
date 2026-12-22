@@ -10,7 +10,11 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.graphics.Color;
 import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
 
 import com.chad.library.adapter.base.BaseMultiItemQuickAdapter;
 import com.chad.library.adapter.base.BaseQuickAdapter;
@@ -122,7 +126,13 @@ public class SearchKeyboard extends FrameLayout {
         });
         int size = keys.size();
         for (int i = 0; i < size; i++) {
-            keyboardList.add(new Keyboard(1, keys.get(i)));
+            int role = Keyboard.ROLE_CHAR;
+            if (i == KEY_POS_SEARCH) {
+                role = Keyboard.ROLE_PRIMARY;
+            } else if (i == KEY_POS_CLEAR || i == KEY_POS_DELETE || i == KEY_POS_REMOTE) {
+                role = Keyboard.ROLE_ACTION;
+            }
+            keyboardList.add(new Keyboard(1, keys.get(i), role));
         }
         int preferredKeyHeight = getResources().getDimensionPixelSize(R.dimen.vs_42);
         final KeyboardAdapter adapter = new KeyboardAdapter(keyboardList, preferredKeyHeight);
@@ -249,12 +259,18 @@ public class SearchKeyboard extends FrameLayout {
     }
 
     static class Keyboard implements MultiItemEntity {
+        static final int ROLE_CHAR = 0;
+        static final int ROLE_ACTION = 1;
+        static final int ROLE_PRIMARY = 2;
+
         private int itemType;
         private String key;
+        private final int role;
 
-        private Keyboard(int itemType, String key) {
+        private Keyboard(int itemType, String key, int role) {
             this.itemType = itemType;
             this.key = key;
+            this.role = role;
         }
 
         @Override
@@ -289,7 +305,18 @@ public class SearchKeyboard extends FrameLayout {
         @Override
         protected void convert(BaseViewHolder helper, Keyboard item) {
             if (helper.getItemViewType() == 1) {
-                helper.setText(R.id.keyName, item.key);
+                TextView tvKey = helper.getView(R.id.keyName);
+                tvKey.setText(item.key);
+                if (item.role == Keyboard.ROLE_PRIMARY) {
+                    helper.itemView.setBackgroundResource(R.drawable.selector_search_primary_bg);
+                    tvKey.setTextColor(ContextCompat.getColorStateList(mContext, R.color.selector_search_primary_text));
+                } else if (item.role == Keyboard.ROLE_ACTION) {
+                    helper.itemView.setBackgroundResource(R.drawable.selector_search_key_action);
+                    tvKey.setTextColor(0xD9FFFFFF);
+                } else {
+                    helper.itemView.setBackgroundResource(R.drawable.selector_search_key_char);
+                    tvKey.setTextColor(Color.WHITE);
+                }
                 ViewGroup.LayoutParams params = helper.itemView.getLayoutParams();
                 if (params.height != keyHeight) {
                     params.height = keyHeight;

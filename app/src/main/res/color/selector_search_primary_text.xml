@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 搜索主操作按钮文字：聚焦/选中亮白底时纯黑字，常态纯白字 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true" android:color="#111318" />
+    <item android:state_focused="true" android:color="#111318" />
+    <item android:state_selected="true" android:color="#111318" />
+    <item android:color="#FFFFFF" />
+</selector>

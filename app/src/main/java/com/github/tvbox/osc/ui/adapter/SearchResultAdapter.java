@@ -1,5 +1,9 @@
 package com.github.tvbox.osc.ui.adapter;
 
+import android.graphics.Outline;
+import android.os.Build;
+import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
 
 import com.chad.library.adapter.base.BaseQuickAdapter;
@@ -39,6 +43,9 @@ public class SearchResultAdapter extends BaseQuickAdapter<Movie.Video, BaseViewH
             if (!helper.itemView.hasFocus()) {
                 helper.itemView.setScaleX(1.0f);
                 helper.itemView.setScaleY(1.0f);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    helper.itemView.setTranslationZ(0f);
+                }
             }
         }
         if (video == null) return;
@@ -46,21 +53,28 @@ public class SearchResultAdapter extends BaseQuickAdapter<Movie.Video, BaseViewH
         String sourceName = site == null || NullUtil.isNull(site.getName()) ? "未知片源" : site.getName();
         boolean isDirectory = SearchActivity.isFolderItem(video) || SearchActivity.isAggregateItem(video);
         String siteLabel = isDirectory ? (sourceName + " · 目录") : sourceName;
-        // list：片名置前，片源与备注置后，避免长源名把片名挤到截断区
         if (listView) {
-            StringBuilder line = new StringBuilder();
-            line.append(video.name == null ? "" : video.name);
-            line.append("  ·  ").append(siteLabel);
+            helper.setText(R.id.tvName, video.name == null ? "" : video.name);
+            helper.setText(R.id.tvLiteSite, siteLabel);
+            StringBuilder meta = new StringBuilder();
             if (!NullUtil.isNull(video.type)) {
-                line.append("  ").append(video.type);
+                meta.append(video.type);
             }
             if (!NullUtil.isNull(video.note)) {
-                line.append("  ").append(video.note);
+                if (meta.length() > 0) meta.append(" · ");
+                meta.append(video.note);
             } else if (isDirectory) {
-                line.append("  聚合目录");
+                if (meta.length() > 0) meta.append(" · ");
+                meta.append("聚合目录");
             }
-            helper.setText(R.id.tvName, line.toString());
-        } else {// with preview
+            boolean hasMeta = meta.length() > 0;
+            helper.setGone(R.id.tvLiteNote, hasMeta);
+            if (hasMeta) {
+                helper.setText(R.id.tvLiteNote, meta.toString());
+            }
+        } else {
+            View posterContainer = helper.getView(R.id.flPosterContainer);
+            applyRoundedPosterClip(posterContainer);
             helper.setText(R.id.tvName, video.name == null ? "" : video.name);
             helper.setText(R.id.tvSite, siteLabel);
             String noteText = (video.note != null && !video.note.isEmpty())
@@ -72,5 +86,19 @@ public class SearchResultAdapter extends BaseQuickAdapter<Movie.Video, BaseViewH
             ImageView ivThumb = helper.getView(R.id.ivThumb);
             PosterImageLoader.bind(ivThumb, video.pic);
         }
+    }
+
+    private static void applyRoundedPosterClip(View container) {
+        if (container == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return;
+        if (Boolean.TRUE.equals(container.getTag(R.id.flPosterContainer))) return;
+        final float radius = container.getResources().getDimension(R.dimen.vs_8);
+        container.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+            }
+        });
+        container.setClipToOutline(true);
+        container.setTag(R.id.flPosterContainer, Boolean.TRUE);
     }
 }
