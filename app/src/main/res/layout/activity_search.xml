@@ -117,60 +117,57 @@
                     android:textSize="17mm" />
             </LinearLayout>
 
+            <LinearLayout
+                android:id="@+id/llClearHistory"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10mm"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvHistoryHint"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:text="最近搜索 · 长按删单条"
+                    android:textColor="@color/settings_text_muted"
+                    android:textSize="13mm" />
+
+                <TextView
+                    android:id="@+id/tvClear"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="28mm"
+                    android:layout_marginLeft="8mm"
+                    android:background="@drawable/selector_settings_action"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingLeft="12mm"
+                    android:paddingTop="3mm"
+                    android:paddingRight="12mm"
+                    android:paddingBottom="3mm"
+                    android:singleLine="true"
+                    android:text="清空"
+                    android:textColor="@color/settings_text_secondary"
+                    android:textSize="13mm" />
+            </LinearLayout>
+
             <com.owen.tvrecyclerview.widget.TvRecyclerView
                 android:id="@+id/serch_history_rv"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4mm"
+                android:layout_marginTop="6mm"
                 android:fadingEdgeLength="24mm"
                 android:requiresFadingEdge="horizontal"
                 app:tv_horizontalSpacingWithMargins="@dimen/vs_2"
                 app:tv_verticalSpacingWithMargins="@dimen/vs_2"
                 app:tv_layoutManager="V7LinearLayoutManager"
                 />
-
-            <LinearLayout
-                android:id="@+id/llClearHistory"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="38mm"
-                android:layout_marginTop="4mm"
-                android:visibility="gone"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tvClear"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:minHeight="38mm"
-                    android:layout_weight="1"
-                    android:background="@drawable/selector_settings_action"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:paddingTop="5mm"
-                    android:paddingBottom="5mm"
-                    android:singleLine="true"
-                    android:text="清空历史"
-                    android:textColor="@color/settings_text_secondary"
-                    android:textSize="15mm" />
-                <Space
-                    android:layout_width="@dimen/vs_10"
-                    android:visibility="gone"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-
-            <!-- 操作提示：长按历史词删除单条（遥控器与触屏都适用） -->
-            <TextView
-                android:id="@+id/tvHistoryHint"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3mm"
-                android:gravity="center"
-                android:singleLine="true"
-                android:text="长按历史词可删除单条 · 左右滑动查看更多"
-                android:textColor="@color/color_rail_text_muted"
-                android:textSize="14mm"
-                android:visibility="gone" />
         </LinearLayout>
 
         <com.github.tvbox.osc.ui.tv.widget.SearchKeyboard
@@ -352,7 +349,7 @@
             android:paddingTop="20mm"
             android:paddingRight="20mm"
             android:paddingBottom="6mm"
-            android:visibility="gone">
+            android:visibility="visible">
 
             <ProgressBar
                 android:id="@+id/pbSearchLoading"
@@ -442,36 +439,111 @@
                 app:tv_selectedItemIsCentered="false"
                 app:tv_verticalSpacingWithMargins="@dimen/vs_5" />
 
-            <!-- 初始空白态操作引导：进入搜索页尚未输入前显示 -->
+            <!-- 初始推荐态：上方多列热门搜索词 + 下方精选电影竖海报墙 -->
             <LinearLayout
                 android:id="@+id/llSearchGuide"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:gravity="center"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:orientation="vertical"
                 android:visibility="visible">
 
-                <ImageView
-                    android:layout_width="64mm"
-                    android:layout_height="64mm"
-                    android:alpha="0.4"
-                    android:src="@drawable/icon_search" />
-
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:id="@+id/llGuideHotSection"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14mm"
-                    android:text="输入片名、演员或拼音首字母开始搜索"
-                    android:textColor="@color/color_CCFFFFFF"
-                    android:textSize="@dimen/ts_22" />
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical"
+                    android:visibility="gone">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8mm"
-                    android:text="可直接点选热词/历史，或按键盘底部「扫码搜」用手机输入"
-                    android:textColor="@color/color_rail_text_muted"
-                    android:textSize="17mm" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginLeft="4mm"
+                        android:layout_marginBottom="6mm"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="热门搜索"
+                        android:textColor="@color/settings_text_secondary"
+                        android:textSize="15mm" />
+
+                    <com.owen.tvrecyclerview.widget.TvRecyclerView
+                        android:id="@+id/rvGuideHotWords"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:overScrollMode="never"
+                        app:tv_horizontalSpacingWithMargins="2mm"
+                        app:tv_selectedItemIsCentered="false"
+                        app:tv_verticalSpacingWithMargins="2mm" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/llGuideRecommendSection"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginTop="12mm"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginLeft="4mm"
+                        android:layout_marginBottom="6mm"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="大家都在看"
+                        android:textColor="@color/settings_text_secondary"
+                        android:textSize="15mm" />
+
+                    <com.owen.tvrecyclerview.widget.TvRecyclerView
+                        android:id="@+id/rvGuideRecommend"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        app:tv_horizontalSpacingWithMargins="@dimen/vs_4"
+                        app:tv_selectedItemIsCentered="false"
+                        app:tv_verticalSpacingWithMargins="@dimen/vs_4" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/llGuideFallbackHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:visibility="visible">
+
+                    <ImageView
+                        android:layout_width="56mm"
+                        android:layout_height="56mm"
+                        android:alpha="0.35"
+                        android:src="@drawable/icon_search" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12mm"
+                        android:text="输入片名、演员或首字母开始搜索"
+                        android:textColor="@color/settings_text_secondary"
+                        android:textSize="19mm" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6mm"
+                        android:text="点选上方热词或按键盘「扫码搜」即可快速搜片"
+                        android:textColor="@color/settings_text_muted"
+                        android:textSize="15mm" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- 首包到达前的居中加载反馈 -->

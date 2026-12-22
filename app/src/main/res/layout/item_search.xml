@@ -10,7 +10,7 @@
     <FrameLayout
         android:id="@+id/flPosterContainer"
         android:layout_width="match_parent"
-        android:layout_height="276mm"
+        android:layout_height="284mm"
         android:background="#151820">
 
         <ImageView
@@ -31,7 +31,7 @@
                 android:id="@+id/tvSite"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:maxWidth="150mm"
+                android:maxWidth="145mm"
                 android:layout_marginEnd="@dimen/vs_5"
                 android:layout_marginRight="@dimen/vs_5"
                 android:background="@drawable/shape_thumb_year"
@@ -43,50 +43,51 @@
                 android:paddingBottom="3mm"
                 android:singleLine="true"
                 android:textColor="#E6FFFFFF"
-                android:textSize="13mm" />
+                android:textSize="12mm" />
         </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="116mm"
+            android:layout_gravity="bottom"
+            android:background="@drawable/shape_thumb_bottom_name2" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingLeft="10mm"
+            android:paddingRight="10mm"
+            android:paddingBottom="10mm">
 
             <TextView
                 android:id="@+id/tvNote"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:maxWidth="170mm"
-                android:layout_gravity="bottom"
-                android:layout_marginLeft="8mm"
-                android:layout_marginRight="8mm"
+                android:maxWidth="160mm"
                 android:layout_marginBottom="4mm"
                 android:background="@drawable/shape_thumb_note"
                 android:ellipsize="end"
                 android:gravity="center"
-                android:paddingLeft="8mm"
-                android:paddingTop="3mm"
-                android:paddingRight="8mm"
-                android:paddingBottom="3mm"
+                android:paddingLeft="7mm"
+                android:paddingTop="2mm"
+                android:paddingRight="7mm"
+                android:paddingBottom="2mm"
                 android:singleLine="true"
                 android:textColor="#E6FFFFFF"
-                android:textSize="13mm" />
+                android:textSize="12mm" />
 
             <TextView
                 android:id="@+id/tvName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/shape_thumb_bottom_name2"
                 android:duplicateParentState="true"
                 android:ellipsize="marquee"
                 android:marqueeRepeatLimit="marquee_forever"
-                android:paddingLeft="10mm"
-                android:paddingTop="20mm"
-                android:paddingRight="10mm"
-                android:paddingBottom="9mm"
                 android:singleLine="true"
                 android:textColor="@android:color/white"
-                android:textSize="17mm"
+                android:textSize="16mm"
                 android:textStyle="bold" />
         </LinearLayout>
     </FrameLayout>

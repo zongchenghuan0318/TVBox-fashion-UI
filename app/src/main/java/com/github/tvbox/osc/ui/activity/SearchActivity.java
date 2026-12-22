@@ -32,6 +32,8 @@ import com.github.tvbox.osc.event.ServerEvent;
 import com.github.tvbox.osc.server.ControlManager;
 import com.github.tvbox.osc.ui.adapter.PinyinAdapter;
 import com.github.tvbox.osc.ui.adapter.SearchHistoryAdapter;
+import com.github.tvbox.osc.ui.adapter.SearchGuideWordAdapter;
+import com.github.tvbox.osc.ui.adapter.SearchRecommendAdapter;
 import com.github.tvbox.osc.ui.adapter.SearchResultAdapter;
 import com.github.tvbox.osc.ui.dialog.CloudDriveDialog;
 import com.github.tvbox.osc.ui.dialog.FolderDialog;
@@ -137,6 +139,14 @@ public class SearchActivity extends BaseActivity {
     private String remoteQrAddress = "";
     private int remoteQrSizePx;
     private View llSearchGuide;
+    private View llGuideHotSection;
+    private View llGuideRecommendSection;
+    private View llGuideFallbackHint;
+    private TvRecyclerView rvGuideHotWords;
+    private TvRecyclerView rvGuideRecommend;
+    private SearchGuideWordAdapter guideWordAdapter;
+    private SearchRecommendAdapter guideRecommendAdapter;
+    private View lastScaledRecommendItem;
     private View llSearchLoading;
     private TextView tvSearchLoadingTip;
     private SearchResultAdapter searchResultAdapter;
@@ -331,7 +341,7 @@ public class SearchActivity extends BaseActivity {
     }
 
     private int resolveSearchGridColumns() {
-        return SeniorMode.isEnabled() ? 2 : 3;
+        return SeniorMode.isEnabled() ? 3 : 4;
     }
 
     private void exitFolderModeUi() {
@@ -400,6 +410,11 @@ public class SearchActivity extends BaseActivity {
             ivQRCode.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> generateRemoteQRCode());
         }
         llSearchGuide = findViewById(R.id.llSearchGuide);
+        llGuideHotSection = findViewById(R.id.llGuideHotSection);
+        llGuideRecommendSection = findViewById(R.id.llGuideRecommendSection);
+        llGuideFallbackHint = findViewById(R.id.llGuideFallbackHint);
+        rvGuideHotWords = findViewById(R.id.rvGuideHotWords);
+        rvGuideRecommend = findViewById(R.id.rvGuideRecommend);
         llSearchLoading = findViewById(R.id.llSearchLoading);
         tvSearchLoadingTip = findViewById(R.id.tvSearchLoadingTip);
         mHotWordRV = findViewById(R.id.mGridViewWord);
@@ -442,6 +457,9 @@ public class SearchActivity extends BaseActivity {
                 if (changed[0] && !folderMode && !TextUtils.isEmpty(searchWord)) {
                     search(searchWord, true);
                 } else {
+                    if (TextUtils.isEmpty(searchWord)) {
+                        showIdleStatusBar();
+                    }
                     resumeSearchPresentation();
                 }
             });
@@ -474,6 +492,7 @@ public class SearchActivity extends BaseActivity {
         }
         initHistoryView();
         initHotRecycleView();
+        initGuideRecommendViews();
         initSearchResultRecycleView();
 
         View.OnTouchListener hideImeOnDown = (v, event) -> {
@@ -492,6 +511,8 @@ public class SearchActivity extends BaseActivity {
             return false;
         });
         mHotWordRV.setOnTouchListener(hideImeOnDown);
+        if (rvGuideHotWords != null) rvGuideHotWords.setOnTouchListener(hideImeOnDown);
+        if (rvGuideRecommend != null) rvGuideRecommend.setOnTouchListener(hideImeOnDown);
         mSearchHistoryRV.setOnTouchListener(hideImeOnDown);
 
         tvSearch.setOnClickListener(v -> {
@@ -620,10 +641,16 @@ public class SearchActivity extends BaseActivity {
             searchResultAdapter.setNewData(new ArrayList<>());
         }
         resetResultItemScale();
-        if (llSearchStatusBar != null) llSearchStatusBar.setVisibility(View.GONE);
+        resetRecommendItemScale();
         if (llSearchLoading != null) llSearchLoading.setVisibility(View.GONE);
         if (llSearchEmpty != null) llSearchEmpty.setVisibility(View.GONE);
-        if (llSearchGuide != null && !folderMode) llSearchGuide.setVisibility(View.VISIBLE);
+        if (llSearchGuide != null && !folderMode) {
+            llSearchGuide.setVisibility(View.VISIBLE);
+            loadGuideRecommendations();
+        }
+        if (!folderMode) {
+            showIdleStatusBar();
+        }
         if (mSearchResultRV != null) mSearchResultRV.setVisibility(View.INVISIBLE);
     }
 
@@ -659,13 +686,179 @@ public class SearchActivity extends BaseActivity {
             return;
         }
         if (tvHotLabel != null) {
-            tvHotLabel.setText(isSuggestion ? "搜索联想" : "热门搜索");
+            tvHotLabel.setText("搜索联想");
         }
-        boolean empty = folderMode || wordAdapter == null || NullUtil.isNull(wordAdapter.getData());
+        boolean empty = !isSuggestion || folderMode || wordAdapter == null || NullUtil.isNull(wordAdapter.getData());
         int targetVisibility = empty ? View.GONE : View.VISIBLE;
         if (llWord.getVisibility() != targetVisibility) {
             llWord.setVisibility(targetVisibility);
         }
+    }
+
+    private void showIdleStatusBar() {
+        if (folderMode || llSearchStatusBar == null) return;
+        llSearchStatusBar.setVisibility(View.VISIBLE);
+        if (pbSearchLoading != null) pbSearchLoading.setVisibility(View.GONE);
+        if (tvSearchProgress != null) {
+            tvSearchProgress.setVisibility(View.VISIBLE);
+            int enabledCount = countEnabledSearchSites();
+            tvSearchProgress.setText(enabledCount > 0
+                    ? ("热门推荐 · 已启用 " + enabledCount + " 个搜索源")
+                    : "热门推荐 · 精选片单");
+        }
+    }
+
+    private int countEnabledSearchSites() {
+        List<SiteBean> sites = ApiConfig.getInstance().getSiteBeanList();
+        if (sites == null || sites.isEmpty()) return 0;
+        int count = 0;
+        for (SiteBean s : sites) {
+            if (s != null && s.isSearchable() && ApiConfig.getInstance().isSearchSiteEnabled(s.getKey())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private void resetRecommendItemScale() {
+        if (lastScaledRecommendItem != null) {
+            lastScaledRecommendItem.animate().cancel();
+            lastScaledRecommendItem.setScaleX(1.0f);
+            lastScaledRecommendItem.setScaleY(1.0f);
+            lastScaledRecommendItem.setTranslationZ(0f);
+            lastScaledRecommendItem = null;
+        }
+    }
+
+    private void initGuideRecommendViews() {
+        if (rvGuideHotWords != null) {
+            rvGuideHotWords.setHasFixedSize(true);
+            rvGuideHotWords.setItemAnimator(null);
+            int hotCols = SeniorMode.isEnabled() ? 4 : 5;
+            rvGuideHotWords.setLayoutManager(SafeTvLayoutManagers.grid(this.mContext, hotCols));
+            guideWordAdapter = new SearchGuideWordAdapter();
+            rvGuideHotWords.setAdapter(guideWordAdapter);
+            rvGuideHotWords.setOnItemListener(new TvRecyclerView.OnItemListener() {
+                @Override
+                public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {}
+
+                @Override
+                public void onItemSelected(TvRecyclerView parent, View itemView, int position) {}
+
+                @Override
+                public void onItemClick(TvRecyclerView parent, View itemView, int position) {
+                    selectGuideHotWord(position);
+                }
+            });
+            guideWordAdapter.setOnItemClickListener((adapter, view, position) -> {
+                FastClickCheckUtil.check(view, 350);
+                selectGuideHotWord(position);
+            });
+        }
+        if (rvGuideRecommend != null) {
+            rvGuideRecommend.setHasFixedSize(true);
+            rvGuideRecommend.setItemAnimator(null);
+            rvGuideRecommend.setLayoutManager(SafeTvLayoutManagers.grid(this.mContext, resolveSearchGridColumns()));
+            guideRecommendAdapter = new SearchRecommendAdapter();
+            rvGuideRecommend.setAdapter(guideRecommendAdapter);
+            rvGuideRecommend.setOnItemListener(new TvRecyclerView.OnItemListener() {
+                @Override
+                public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
+                    if (itemView != null && !SeniorMode.isEnabled()) {
+                        itemView.animate().cancel();
+                        itemView.animate().scaleX(1.0f).scaleY(1.0f).translationZ(0f).setDuration(150).start();
+                        if (lastScaledRecommendItem == itemView) lastScaledRecommendItem = null;
+                    }
+                }
+
+                @Override
+                public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
+                    if (itemView != null && !SeniorMode.isEnabled()) {
+                        if (lastScaledRecommendItem != null && lastScaledRecommendItem != itemView) {
+                            lastScaledRecommendItem.animate().cancel();
+                            lastScaledRecommendItem.setScaleX(1.0f);
+                            lastScaledRecommendItem.setScaleY(1.0f);
+                            lastScaledRecommendItem.setTranslationZ(0f);
+                        }
+                        itemView.animate().cancel();
+                        itemView.animate().scaleX(1.05f).scaleY(1.05f).translationZ(12f).setDuration(150).start();
+                        lastScaledRecommendItem = itemView;
+                    }
+                }
+
+                @Override
+                public void onItemClick(TvRecyclerView parent, View itemView, int position) {
+                    selectGuideRecommend(position);
+                }
+            });
+            guideRecommendAdapter.setOnItemClickListener((adapter, view, position) -> {
+                FastClickCheckUtil.check(view, 350);
+                selectGuideRecommend(position);
+            });
+        }
+    }
+
+    private void selectGuideHotWord(int position) {
+        if (!allowWordClick()) return;
+        if (guideWordAdapter == null || position < 0 || position >= guideWordAdapter.getData().size()) return;
+        String word = guideWordAdapter.getItem(position);
+        if (word == null || word.trim().isEmpty()) return;
+        hideSoftKeyboard();
+        if (tvSearch != null && tvSearch.getVisibility() == View.VISIBLE) {
+            tvSearch.requestFocus();
+        }
+        search(word.trim(), true);
+    }
+
+    private void selectGuideRecommend(int position) {
+        if (!allowWordClick()) return;
+        if (guideRecommendAdapter == null || position < 0 || position >= guideRecommendAdapter.getData().size()) return;
+        Movie.Video video = guideRecommendAdapter.getItem(position);
+        if (video == null || video.name == null || video.name.trim().isEmpty()) return;
+        String title = cleanHotWordTitle(video.name);
+        if (title.isEmpty()) title = video.name.trim();
+        hideSoftKeyboard();
+        resetRecommendItemScale();
+        if (tvSearch != null && tvSearch.getVisibility() == View.VISIBLE) {
+            tvSearch.requestFocus();
+        }
+        search(title, true);
+    }
+
+    private void loadGuideRecommendations() {
+        if (folderMode || guideRecommendAdapter == null) return;
+        List<Movie.Video> picks = readGuideRecommendVideos();
+        boolean hasPicks = !picks.isEmpty();
+        guideRecommendAdapter.setNewData(picks);
+        if (llGuideRecommendSection != null) {
+            llGuideRecommendSection.setVisibility(hasPicks ? View.VISIBLE : View.GONE);
+        }
+        if (llGuideFallbackHint != null) {
+            llGuideFallbackHint.setVisibility(hasPicks ? View.GONE : View.VISIBLE);
+        }
+    }
+
+    private static List<Movie.Video> readGuideRecommendVideos() {
+        List<Movie.Video> result = new ArrayList<>();
+        try {
+            String json = Hawk.get(HawkConfig.HOME_DOUBAN_CACHE, "");
+            if (TextUtils.isEmpty(json)) return result;
+            List<Movie.Video> videos = HOT_WORDS_GSON.fromJson(json, new TypeToken<List<Movie.Video>>() {}.getType());
+            if (videos == null) return result;
+            Set<String> seenNames = new HashSet<>();
+            for (Movie.Video v : videos) {
+                if (v == null || v.isMore || isFolderItem(v)) continue;
+                String title = cleanHotWordTitle(v.name);
+                if (title.isEmpty() || TextUtils.isEmpty(v.pic)) continue;
+                if (seenNames.add(title)) {
+                    result.add(v);
+                    if (result.size() >= 12) break;
+                }
+            }
+        } catch (RuntimeException e) {
+            L.w("读取搜索推荐海报缓存失败 " + e.getMessage());
+        }
+        return result;
     }
 
     private void resetResultItemScale() {
@@ -1487,7 +1680,14 @@ public class SearchActivity extends BaseActivity {
 
     private void showHotWords(List<String> words) {
         List<String> batch = hotWordsBatch(words, hotWordsOffset);
-        if (!batch.equals(wordAdapter.getData())) wordAdapter.setNewData(batch);
+        if (guideWordAdapter != null) {
+            if (!batch.equals(guideWordAdapter.getData())) {
+                guideWordAdapter.setNewData(batch);
+            }
+            if (llGuideHotSection != null) {
+                llGuideHotSection.setVisibility(batch.isEmpty() ? View.GONE : View.VISIBLE);
+            }
+        }
         updateHotWordPanel(false);
     }
 
@@ -1712,9 +1912,10 @@ public class SearchActivity extends BaseActivity {
 
         hideSoftKeyboard();
         View focused = getCurrentFocus();
-        if (focused != null && isChildOf(focused, llWord) && tvSearch != null) {
+        if (focused != null && (isChildOf(focused, llWord) || isChildOf(focused, llSearchGuide)) && tvSearch != null) {
             tvSearch.requestFocus();
         }
+        resetRecommendItemScale();
         stopSearchRequests();
         keyboardSearchFocus = keyboardFocus;
         cancelSuggestions();
@@ -1758,12 +1959,12 @@ public class SearchActivity extends BaseActivity {
         if (llSearchStatusBar != null) llSearchStatusBar.setVisibility(View.VISIBLE);
         if (pbSearchLoading != null) pbSearchLoading.setVisibility(View.VISIBLE);
         tvSearchProgress.setVisibility(View.VISIBLE);
-        tvSearchProgress.setText("正在搜索「" + trimmed + "」 (0/" + searchSourceCount + " 源)…");
+        tvSearchProgress.setText("「" + trimmed + "」 · 0/" + searchSourceCount + " 源");
         if (llSearchLoading != null) {
             llSearchLoading.setVisibility(View.VISIBLE);
-            if (tvSearchLoadingTip != null) tvSearchLoadingTip.setText("正在聚合搜索「" + trimmed + "」…");
+            if (tvSearchLoadingTip != null) tvSearchLoadingTip.setText("正在多源搜索，请稍候…");
         }
-        mSearchResultRV.setVisibility(View.VISIBLE);
+        mSearchResultRV.setVisibility(View.GONE);
         if (searchSourceCount > 0) {
             searchHandler.postDelayed(searchTimeout, SEARCH_TIMEOUT_MS);
         }
@@ -1980,9 +2181,10 @@ public class SearchActivity extends BaseActivity {
             keyboardSearchFocus = null;
             boolean focusEmpty = canFocusSearchOutcome(keyboardFocus);
             if (llSearchLoading != null) llSearchLoading.setVisibility(View.GONE);
-            if (llSearchStatusBar != null) llSearchStatusBar.setVisibility(View.GONE);
+            if (llSearchStatusBar != null) llSearchStatusBar.setVisibility(View.VISIBLE);
             if (pbSearchLoading != null) pbSearchLoading.setVisibility(View.GONE);
-            tvSearchProgress.setVisibility(View.GONE);
+            tvSearchProgress.setVisibility(View.VISIBLE);
+            tvSearchProgress.setText("「" + searchWord + "」 · 0 条结果（已搜索 " + searchSourceCount + " 个源）");
             if (llSearchEmpty != null) {
                 boolean wasEmptyHidden = llSearchEmpty.getVisibility() != View.VISIBLE;
                 llSearchEmpty.setVisibility(View.VISIBLE);
@@ -2298,14 +2500,21 @@ public class SearchActivity extends BaseActivity {
                 }
             } else if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT) {
                 if (!folderMode && currentFocus != null && currentFocus == btnManageSearchSourcesTop) {
+                    if (btnCloudLoginTop != null && btnCloudLoginTop.isShown() && btnCloudLoginTop.requestFocus()) return true;
+                    if (tvSearch != null && tvSearch.isShown() && tvSearch.requestFocus()) return true;
+                } else if (!folderMode && currentFocus != null && currentFocus == btnCloudLoginTop) {
                     if (tvSearch != null && tvSearch.isShown() && tvSearch.requestFocus()) return true;
                 } else if (!folderMode && currentFocus != null && (isChildOf(currentFocus, mSearchResultRV)
-                        || isChildOf(currentFocus, llSearchEmpty))) {
+                        || isChildOf(currentFocus, llSearchEmpty)
+                        || isChildOf(currentFocus, llSearchGuide))) {
                     View next = currentFocus.focusSearch(View.FOCUS_LEFT);
                     boolean stayingInRight = next != null && (isChildOf(next, mSearchResultRV)
-                            || isChildOf(next, llSearchEmpty));
+                            || isChildOf(next, llSearchEmpty)
+                            || isChildOf(next, llSearchGuide));
                     if (!stayingInRight) {
                         resetResultItemScale();
+            resetRecommendItemScale();
+                        resetRecommendItemScale();
                         if (llWord != null && llWord.isShown() && mHotWordRV != null && mHotWordRV.getChildCount() > 0) {
                             mHotWordRV.requestFocus();
                             return true;
@@ -2348,6 +2557,16 @@ public class SearchActivity extends BaseActivity {
     }
 
     private boolean focusRightArea() {
+        if (llSearchGuide != null && llSearchGuide.isShown()) {
+            if (rvGuideHotWords != null && rvGuideHotWords.isShown() && rvGuideHotWords.getChildCount() > 0) {
+                rvGuideHotWords.requestFocus();
+                return true;
+            }
+            if (rvGuideRecommend != null && rvGuideRecommend.isShown() && rvGuideRecommend.getChildCount() > 0) {
+                rvGuideRecommend.requestFocus();
+                return true;
+            }
+        }
         if (mSearchResultRV != null && mSearchResultRV.isShown() && mSearchResultRV.getChildCount() > 0) {
             mSearchResultRV.requestFocus();
             return true;
@@ -2383,6 +2602,7 @@ public class SearchActivity extends BaseActivity {
     private boolean isFocusInRightArea(View focus) {
         return focus != null && (isChildOf(focus, mSearchResultRV)
                 || isChildOf(focus, mHotWordRV)
+                || isChildOf(focus, llSearchGuide)
                 || isChildOf(focus, llSearchEmpty)
                 || isChildOf(focus, llSearchStatusBar));
     }
@@ -2398,6 +2618,7 @@ public class SearchActivity extends BaseActivity {
         // 电视遥控器模式（非触屏）保留层级返回，且只有焦点确实离开右侧区域后才消费本次返回键。
         if (currentFocus != null && !currentFocus.isInTouchMode() && isFocusInRightArea(currentFocus)) {
             resetResultItemScale();
+            resetRecommendItemScale();
             if (focusLeftPanel() && !isFocusInRightArea(getCurrentFocus())) {
                 long now = SystemClock.elapsedRealtime();
                 if (now - lastBackHintAt > BACK_HINT_INTERVAL_MS) {
