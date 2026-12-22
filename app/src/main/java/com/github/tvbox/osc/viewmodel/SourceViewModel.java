@@ -6,6 +6,7 @@ import android.os.Looper;
 
 import com.github.catvod.crawler.Spider;
 import com.github.tvbox.osc.api.ApiConfig;
+import com.github.tvbox.osc.api.OfficialCategoryFeed;
 import com.github.tvbox.osc.base.App;
 import com.github.tvbox.osc.bean.AbsJson;
 import com.github.tvbox.osc.bean.AbsSortJson;
@@ -491,6 +492,21 @@ public class SourceViewModel extends ViewModel {
     public int getMovieList(MovieSort.SortData sortData, int page) {
         final int requestId = ++categoryRequestId;
         OkGo.getInstance().cancelTag(categoryRequestTag);
+        if (OfficialCategoryFeed.isOfficialCategory(sortData)) {
+            final String categoryId = sortData.id;
+            final HashMap<String, String> selectedFilters = new HashMap<>(sortData.filterSelect);
+            mExecutorService.execute(() -> {
+                if (requestId != categoryRequestId) return;
+                try {
+                    AbsXml data = OfficialCategoryFeed.fetchPage(categoryId, page, selectedFilters);
+                    postCategoryResult(data, requestId);
+                } catch (Throwable th) {
+                    L.e(th);
+                    postCategoryResult(null, requestId);
+                }
+            });
+            return requestId;
+        }
         SiteBean homeSourceBean = sortData == null || TextUtils.isEmpty(sortData.sourceKey)
                 ? ApiConfig.getInstance().getHomeBean() : ApiConfig.getInstance().getSiteBean(sortData.sourceKey);
         if (homeSourceBean == null || sortData == null || !sortData.available) {

@@ -22,6 +22,7 @@ import android.widget.Toast;
 
 import com.github.tvbox.osc.api.ApiConfig;
 import com.github.tvbox.osc.api.CategorySourceFailover;
+import com.github.tvbox.osc.api.OfficialCategoryFeed;
 import com.github.tvbox.osc.util.AppExecutors;
 import com.github.tvbox.osc.base.BaseActivity;
 import com.github.tvbox.osc.base.BaseLazyFragment;
@@ -803,7 +804,7 @@ public class HomeActivity extends BaseActivity implements View.OnClickListener {
         // 但结合 NoScrollViewPager 禁止用户切换，实际效果是只有当前页活跃
         mContentViewPager.setOffscreenPageLimit(1);
         mContentViewPager.setCurrentItem(0, true);
-        List<MovieSort.SortData> sortDataList = DefaultConfig.adjustSort("", new ArrayList<>(), true);
+        List<MovieSort.SortData> sortDataList = OfficialCategoryFeed.buildOfficialCategories(true);
         sortAdapter.setNewData(sortDataList);
         if (sortTopAdapter != null) {
             sortTopAdapter.setNewData(sortDataList);
@@ -1064,14 +1065,12 @@ public class HomeActivity extends BaseActivity implements View.OnClickListener {
                 return;
             }
             if (freshCount > 0) Hawk.put(categoryCacheKey(source), new Gson().toJson(mapped));
-            applyCategoryList(mapped, absXml);
+            applyCategoryList(OfficialCategoryFeed.buildOfficialCategories(true), absXml);
             if (absXml != null && absXml.videoList != null && !absXml.videoList.isEmpty()) {
                 Hawk.put(categoryCacheKey(source) + "_recommendations", new Gson().toJson(absXml.videoList));
                 if (mFirstFragment != null) mFirstFragment.setmRecommendVideos(absXml.videoList);
             }
-            if (freshCount > 0 && CategorySourceFailover.hasMissingCategory(mapped)) {
-                supplementMissingCategoriesAsync(source, mapped, absXml);
-            }
+
             if (freshCount < 5) scheduleCategoryRetry();
             else mHandler.removeCallbacks(categoryRetry);
             // 核心保证：只有默认点播源分类或推荐数据完全载入成功后，才允许排队检查更新
@@ -1260,7 +1259,7 @@ public class HomeActivity extends BaseActivity implements View.OnClickListener {
             categoryMetadataAttempts = 0;
             AbsSortXml cachedHome = readCachedHome(source);
             if (mFirstFragment != null) mFirstFragment.setmRecommendVideos(cachedHome.videoList);
-            applyCategoryList(DefaultConfig.adjustSort(source.getKey(), readCachedCategories(source), true), cachedHome);
+            applyCategoryList(OfficialCategoryFeed.buildOfficialCategories(true), cachedHome);
         }
         categoryMetadataPending = true;
         categoryMetadataAttempts++;

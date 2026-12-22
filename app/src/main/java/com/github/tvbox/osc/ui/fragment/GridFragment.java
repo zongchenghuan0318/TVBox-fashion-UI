@@ -406,7 +406,7 @@ public class GridFragment extends BaseLazyFragment {
         showLoading();
         categoryHandler.removeCallbacks(firstPageTimeout);
         showCategoryStatus("正在加载分类内容…", false);
-        categoryHandler.postDelayed(firstPageTimeout, 10000L);
+        categoryHandler.postDelayed(firstPageTimeout, com.github.tvbox.osc.api.OfficialCategoryFeed.isOfficialCategory(mSortData) ? 16000L : 10000L);
         if (mPage == 1) mGridAdapter.setNewData(new ArrayList<>());
         L.w("gridFeed start sort=" + (mSortData == null ? "null" : mSortData.name)
                 + " id=" + (mSortData == null ? "" : mSortData.id)
@@ -512,6 +512,7 @@ public class GridFragment extends BaseLazyFragment {
     }
 
     private boolean trySwitchToBackupSource() {
+        if (com.github.tvbox.osc.api.OfficialCategoryFeed.isOfficialCategory(mSortData)) return false;
         if (!(mActivity instanceof HomeActivity) || mSortData == null) return false;
         if (((HomeActivity) mActivity).trySwitchCategoryBackupSource(mSortData.sourceKey)) {
             showCategoryStatus("当前分类源较慢，已自动切换备用源…", false);
