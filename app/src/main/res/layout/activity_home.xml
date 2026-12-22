@@ -170,7 +170,7 @@
                 android:layout_height="@dimen/vs_28"
                 android:focusable="false"
                 android:src="@drawable/icon_history"
-                android:tint="@color/selector_home_rail_icon" />
+                app:tint="@color/selector_home_rail_icon" />
 
             <TextView
                 android:layout_width="0dp"
@@ -207,7 +207,7 @@
                 android:layout_height="@dimen/vs_28"
                 android:focusable="false"
                 android:src="@drawable/icon_live"
-                android:tint="@color/selector_home_rail_icon" />
+                app:tint="@color/selector_home_rail_icon" />
 
             <TextView
                 android:layout_width="0dp"
@@ -244,7 +244,7 @@
                 android:layout_height="@dimen/vs_28"
                 android:focusable="false"
                 android:src="@drawable/icon_search"
-                android:tint="@color/selector_home_rail_icon" />
+                app:tint="@color/selector_home_rail_icon" />
 
             <TextView
                 android:layout_width="0dp"
@@ -281,7 +281,7 @@
                 android:layout_height="@dimen/vs_28"
                 android:focusable="false"
                 android:src="@drawable/icon_collect"
-                android:tint="@color/selector_home_rail_icon" />
+                app:tint="@color/selector_home_rail_icon" />
 
             <TextView
                 android:layout_width="0dp"
@@ -318,7 +318,7 @@
                 android:layout_height="@dimen/vs_28"
                 android:focusable="false"
                 android:src="@drawable/icon_setting"
-                android:tint="@color/selector_home_rail_icon" />
+                app:tint="@color/selector_home_rail_icon" />
 
             <TextView
                 android:layout_width="0dp"
@@ -402,7 +402,7 @@
                     android:layout_height="@dimen/vs_22"
                     android:layout_gravity="center"
                     android:src="@drawable/icon_setting"
-                    android:tint="@color/selector_home_rail_icon" />
+                    app:tint="@color/selector_home_rail_icon" />
             </FrameLayout>
 
             <FrameLayout
@@ -418,7 +418,7 @@
                     android:layout_height="@dimen/vs_22"
                     android:layout_gravity="center"
                     android:src="@drawable/icon_live"
-                    android:tint="@color/selector_home_rail_icon" />
+                    app:tint="@color/selector_home_rail_icon" />
             </FrameLayout>
 
             <FrameLayout
@@ -434,7 +434,7 @@
                     android:layout_height="@dimen/vs_22"
                     android:layout_gravity="center"
                     android:src="@drawable/icon_history"
-                    android:tint="@color/selector_home_rail_icon" />
+                    app:tint="@color/selector_home_rail_icon" />
             </FrameLayout>
 
             <FrameLayout
@@ -450,7 +450,7 @@
                     android:layout_height="@dimen/vs_22"
                     android:layout_gravity="center"
                     android:src="@drawable/icon_search"
-                    android:tint="@color/selector_home_rail_icon" />
+                    app:tint="@color/selector_home_rail_icon" />
             </FrameLayout>
         </LinearLayout>
 

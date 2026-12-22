@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 设置页：左侧分组导航（播放 / 首页与搜索 / 数据与缓存 / 关于），右侧只显示当前分组 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:paddingLeft="44mm"
@@ -405,7 +406,7 @@
                             android:padding="8mm"
                             android:background="@drawable/shape_update_glyph"
                             android:src="@drawable/ic_update_download"
-                            android:tint="#FFFFFF"
+                            app:tint="#FFFFFF"
                             android:importantForAccessibility="no" />
 
                         <LinearLayout

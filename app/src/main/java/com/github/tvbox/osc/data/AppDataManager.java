@@ -60,21 +60,27 @@ public class AppDataManager {
 
             // Read every thing from the former Expense table
             Cursor cursor = database.query("SELECT * FROM vodRecord");
+            try {
+                int idIdx = cursor.getColumnIndexOrThrow("id");
+                int vodIdIdx = cursor.getColumnIndexOrThrow("vodId");
+                int updateTimeIdx = cursor.getColumnIndexOrThrow("updateTime");
+                int sourceKeyIdx = cursor.getColumnIndexOrThrow("sourceKey");
+                int dataJsonIdx = cursor.getColumnIndexOrThrow("dataJson");
 
-            int id;
-            int vodId;
-            long updateTime;
-            String sourceKey;
-            String dataJson;
-
-            while (cursor.moveToNext()) {
-                id = cursor.getInt(cursor.getColumnIndex("id"));
-                vodId = cursor.getInt(cursor.getColumnIndex("vodId"));
-                updateTime = cursor.getLong(cursor.getColumnIndex("updateTime"));
-                sourceKey = cursor.getString(cursor.getColumnIndex("sourceKey"));
-                dataJson = cursor.getString(cursor.getColumnIndex("dataJson"));
-                database.execSQL("INSERT INTO vodRecordTmp (id, vodId, updateTime, sourceKey, dataJson, testMigration) VALUES" +
-                        " ('" + id + "', '" + vodId + "', '" + updateTime + "', '" + sourceKey + "', '" + dataJson + "',0  )");
+                while (cursor.moveToNext()) {
+                    database.execSQL(
+                            "INSERT INTO vodRecordTmp (id, vodId, updateTime, sourceKey, dataJson, testMigration) VALUES (?, ?, ?, ?, ?, 0)",
+                            new Object[]{
+                                    cursor.getInt(idIdx),
+                                    cursor.getInt(vodIdIdx),
+                                    cursor.getLong(updateTimeIdx),
+                                    cursor.getString(sourceKeyIdx),
+                                    cursor.getString(dataJsonIdx)
+                            }
+                    );
+                }
+            } finally {
+                cursor.close();
             }
 
 
