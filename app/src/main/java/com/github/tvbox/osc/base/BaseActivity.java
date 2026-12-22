@@ -193,20 +193,18 @@ public abstract class BaseActivity extends AppCompatActivity implements CustomAd
                     || current.density != lastAdaptedDensity
                     || current.scaledDensity != lastAdaptedScaledDensity;
             if (orientationChanged || metricsDrifted) {
-                if (orientationChanged && getWindowManager() != null) {
-                    // Application 的尺寸可能仍属于启动前的竖屏；只在首次或方向变化时同步窗口尺寸。
+                if (getWindowManager() != null) {
+                    // 全应用固定横屏显示：手机从竖屏桌面冷启动瞬间 orientation 仍可能为 PORTRAIT，
+                    // 始终取真实屏幕长边作为 screenWidth、短边作为 screenHeight，避免首帧按竖屏宽度缩放、
+                    // 切横屏后动态创建的标签/Fragment 突然放大两倍导致字体大小撕裂和顶栏重叠。
                     DisplayMetrics metrics = new DisplayMetrics();
-                    getWindowManager().getDefaultDisplay().getMetrics(metrics);
-                    int width = metrics.widthPixels;
-                    int height = metrics.heightPixels;
-                    if ((orientation == Configuration.ORIENTATION_LANDSCAPE && width < height)
-                            || (orientation == Configuration.ORIENTATION_PORTRAIT && width > height)) {
-                        int previousWidth = width;
-                        width = height;
-                        height = previousWidth;
-                    }
-                    if (width > 0 && height > 0) {
-                        AutoSizeConfig.getInstance().setScreenWidth(width).setScreenHeight(height);
+                    getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
+                    int landWidth = Math.max(metrics.widthPixels, metrics.heightPixels);
+                    int landHeight = Math.min(metrics.widthPixels, metrics.heightPixels);
+                    if (landWidth > 0 && landHeight > 0
+                            && (AutoSizeConfig.getInstance().getScreenWidth() != landWidth
+                            || AutoSizeConfig.getInstance().getScreenHeight() != landHeight)) {
+                        AutoSizeConfig.getInstance().setScreenWidth(landWidth).setScreenHeight(landHeight);
                     }
                 }
                 AutoSizeCompat.autoConvertDensityOfCustomAdapt(resources, this);

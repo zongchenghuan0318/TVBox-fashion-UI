@@ -47,6 +47,19 @@ public class App extends MultiDexApplication {
                 .setSupportDP(false)
                 .setSupportSP(false)
                 .setSupportSubunits(Subunits.MM);
+        try {
+            android.view.WindowManager wm = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
+            if (wm != null && wm.getDefaultDisplay() != null) {
+                android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+                wm.getDefaultDisplay().getRealMetrics(dm);
+                int landWidth = Math.max(dm.widthPixels, dm.heightPixels);
+                int landHeight = Math.min(dm.widthPixels, dm.heightPixels);
+                if (landWidth > 0 && landHeight > 0) {
+                    AutoSizeConfig.getInstance().setScreenWidth(landWidth).setScreenHeight(landHeight);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
         PlayerHelper.init();
     }
 
