@@ -284,11 +284,18 @@ public class FirstFragment extends BaseLazyFragment implements View.OnClickListe
             }
             if (mHotGridView != null && mHotGridView.getLayoutManager() instanceof LinearLayoutManager) {
                 LinearLayoutManager layout = (LinearLayoutManager)mHotGridView.getLayoutManager();
-                int orientation = style == HomeCardMotion.LIFT ? LinearLayoutManager.VERTICAL : LinearLayoutManager.HORIZONTAL;
-                if (layout.getOrientation() != orientation) {
-                    mHotGridView.stopScroll();
-                    layout.setOrientation(orientation);
-                    layout.scrollToPositionWithOffset(mFocusedCardPosition, 0);
+                if (style == HomeCardMotion.LIFT) {
+                    if (layout.getOrientation() != LinearLayoutManager.VERTICAL) {
+                        mHotGridView.stopScroll();
+                        layout.setOrientation(LinearLayoutManager.VERTICAL);
+                        layout.scrollToPositionWithOffset(mFocusedCardPosition, 0);
+                    }
+                } else {
+                    if (layout.getOrientation() != LinearLayoutManager.HORIZONTAL) {
+                        mHotGridView.stopScroll();
+                        layout.setOrientation(LinearLayoutManager.HORIZONTAL);
+                        layout.scrollToPositionWithOffset(mFocusedCardPosition, 0);
+                    }
                 }
             }
             if (mHotGridView != null) {

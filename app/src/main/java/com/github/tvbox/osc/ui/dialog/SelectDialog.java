@@ -92,7 +92,8 @@ public class SelectDialog<T> extends BaseDialog {
 
             @Override
             public boolean areContentsTheSame(@NonNull T oldItem, @NonNull T newItem) {
-                return oldItem.equals(newItem);
+                return java.util.Objects.equals(listener.getDisplay(oldItem), listener.getDisplay(newItem))
+                        && java.util.Objects.equals(listener.getSubDisplay(oldItem), listener.getSubDisplay(newItem));
             }
         };
         dialog.setAdapter(wrapped, callback, items, select);
