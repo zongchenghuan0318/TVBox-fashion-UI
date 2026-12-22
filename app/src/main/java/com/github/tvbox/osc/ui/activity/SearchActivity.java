@@ -1957,9 +1957,10 @@ public class SearchActivity extends BaseActivity {
             tvSearchProgress.setVisibility(View.VISIBLE);
             if (fullyFinished) {
                 if (pbSearchLoading != null) pbSearchLoading.setVisibility(View.GONE);
+                String timeoutSuffix = searchTimedOut ? " · 部分源响应超时" : "";
                 String summary = resultsTruncated
-                        ? ("已展示前 " + resultCount + " 条结果（已启用 " + searchSourceCount + " 个源）")
-                        : ("共找到 " + resultCount + " 条结果 · 已启用 " + searchSourceCount + " 个源");
+                        ? ("已展示前 " + resultCount + " 条结果 · 已启用 " + searchSourceCount + " 个源" + timeoutSuffix)
+                        : ("共找到 " + resultCount + " 条结果 · 已启用 " + searchSourceCount + " 个源" + timeoutSuffix);
                 tvSearchProgress.setText(summary);
             } else {
                 if (pbSearchLoading != null) pbSearchLoading.setVisibility(View.VISIBLE);
@@ -1980,9 +1981,10 @@ public class SearchActivity extends BaseActivity {
                 boolean wasEmptyHidden = llSearchEmpty.getVisibility() != View.VISIBLE;
                 llSearchEmpty.setVisibility(View.VISIBLE);
                 if (tvSearchEmptyTip != null) {
+                    String scope = "（已搜索 " + searchSourceCount + " 个源）";
                     tvSearchEmptyTip.setText(searchTimedOut
-                            ? "部分搜索源响应超时，暂未找到相关资源"
-                            : "未找到相关影视资源");
+                            ? "部分搜索源响应超时，暂未找到「" + searchWord + "」" + scope
+                            : "未找到「" + searchWord + "」相关资源" + scope);
                 }
                 if (btnEmptyRetry != null) btnEmptyRetry.setVisibility(View.VISIBLE);
                 if (btnEmptyManageSources != null) btnEmptyManageSources.setVisibility(View.VISIBLE);
@@ -2003,15 +2005,17 @@ public class SearchActivity extends BaseActivity {
             if (llSearchStatusBar != null) llSearchStatusBar.setVisibility(View.VISIBLE);
             if (pbSearchLoading != null) pbSearchLoading.setVisibility(View.VISIBLE);
             tvSearchProgress.setVisibility(View.VISIBLE);
-            String msg = retryInProgress && !pendingRetryKeys.isEmpty()
-                    ? "首轮无结果，正在重试 " + pendingRetryKeys.size() + " 个源…"
-                    : "正在搜索「" + searchWord + "」 (" + doneCount + "/" + searchSourceCount + " 源)…";
-            tvSearchProgress.setText(msg);
+            boolean retrying = retryInProgress && !pendingRetryKeys.isEmpty();
+            tvSearchProgress.setText("「" + searchWord + "」 · " + doneCount + "/" + searchSourceCount + " 源");
             if (llSearchLoading != null) {
                 llSearchLoading.setVisibility(View.VISIBLE);
-                if (tvSearchLoadingTip != null) tvSearchLoadingTip.setText(msg);
+                if (tvSearchLoadingTip != null) {
+                    tvSearchLoadingTip.setText(retrying
+                            ? "首轮无结果，正在重试 " + pendingRetryKeys.size() + " 个源…"
+                            : "正在多源搜索，请稍候…");
+                }
             }
-            if (mSearchResultRV != null) mSearchResultRV.setVisibility(View.VISIBLE);
+            if (mSearchResultRV != null) mSearchResultRV.setVisibility(View.GONE);
         }
     }
 
