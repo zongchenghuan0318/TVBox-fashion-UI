@@ -29,7 +29,7 @@ public class DefaultConfig {
      * 作为分类页与聚合搜索的优选源。
      */
     public static final String[][] EXTRA_SITES = {
-            {"ffzy", "非凡┃影视", "http://cj.ffzyapi.com/api.php/provide/vod/"},
+            {"ffzy", "非凡┃影视", "https://cj.ffzyapi.com/api.php/provide/vod/"},
             {"lzi", "量子┃影视", "https://cj.lziapi.com/api.php/provide/vod/"},
             {"bfzy", "暴风┃影视", "https://bfzyapi.com/api.php/provide/vod/"},
             {"jszy", "极速┃影视", "https://jszyapi.com/api.php/provide/vod/"},

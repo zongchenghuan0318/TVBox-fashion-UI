@@ -294,6 +294,9 @@ public class GridFragment extends BaseLazyFragment {
                 if (absXml == null || absXml.movie == null || absXml.movie.videoList == null) {
                     if (wasSilentRefresh) return;
                     if (mPage == 1) {
+                        if (trySwitchToBackupSource()) {
+                            return;
+                        }
                         showEmpty();
                         showCategoryStatus("加载失败，请检查网络或重试", true);
                     }
@@ -403,7 +406,7 @@ public class GridFragment extends BaseLazyFragment {
         showLoading();
         categoryHandler.removeCallbacks(firstPageTimeout);
         showCategoryStatus("正在加载分类内容…", false);
-        categoryHandler.postDelayed(firstPageTimeout, 20000L);
+        categoryHandler.postDelayed(firstPageTimeout, 10000L);
         if (mPage == 1) mGridAdapter.setNewData(new ArrayList<>());
         L.w("gridFeed start sort=" + (mSortData == null ? "null" : mSortData.name)
                 + " id=" + (mSortData == null ? "" : mSortData.id)
@@ -501,8 +504,20 @@ public class GridFragment extends BaseLazyFragment {
         sourceViewModel.cancelCategoryRequests();
         activePageRequestId = -1;
         pageRequestInFlight = false;
+        if (trySwitchToBackupSource()) {
+            return;
+        }
         showEmpty();
         showCategoryStatus("加载超时，可以重试或切换分类", true);
+    }
+
+    private boolean trySwitchToBackupSource() {
+        if (!(mActivity instanceof HomeActivity) || mSortData == null) return false;
+        if (((HomeActivity) mActivity).trySwitchCategoryBackupSource(mSortData.sourceKey)) {
+            showCategoryStatus("当前分类源较慢，已自动切换备用源…", false);
+            return true;
+        }
+        return false;
     }
 
     private void resetGridPosition() {

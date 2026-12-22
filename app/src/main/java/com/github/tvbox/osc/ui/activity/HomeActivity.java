@@ -21,6 +21,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.github.tvbox.osc.api.ApiConfig;
+import com.github.tvbox.osc.api.CategorySourceFailover;
+import com.github.tvbox.osc.util.AppExecutors;
 import com.github.tvbox.osc.base.BaseActivity;
 import com.github.tvbox.osc.base.BaseLazyFragment;
 import com.github.tvbox.osc.bean.AbsSortXml;
@@ -166,9 +168,13 @@ public class HomeActivity extends BaseActivity implements View.OnClickListener {
     private long mExitTime = 0;
     private String mSortSignature = "";
     private int mLastSyncedPage = -1;
+    private static final long CATEGORY_METADATA_TIMEOUT_MS = 10_000L;
+    private static final long CATEGORY_RETRY_DELAY_MS = 1_500L;
     private String categorySourceIdentity = "";
     private int categoryMetadataAttempts;
     private boolean categoryMetadataPending;
+    private final java.util.Set<String> failedCategorySourceKeys = new java.util.HashSet<>();
+    private int categorySupplementGeneration;
     private final Runnable categoryRetry = this::requestCategoryMetadata;
     private final Runnable categoryMetadataTimeout = this::onCategoryMetadataTimeout;
     private boolean hasScheduledUpdateCheck = false;
@@ -1054,11 +1060,17 @@ public class HomeActivity extends BaseActivity implements View.OnClickListener {
                     }
                 }
             }
+            if (freshCount == 0 && tryFailoverToNextCategorySource(source.getKey())) {
+                return;
+            }
             if (freshCount > 0) Hawk.put(categoryCacheKey(source), new Gson().toJson(mapped));
             applyCategoryList(mapped, absXml);
             if (absXml != null && absXml.videoList != null && !absXml.videoList.isEmpty()) {
                 Hawk.put(categoryCacheKey(source) + "_recommendations", new Gson().toJson(absXml.videoList));
                 if (mFirstFragment != null) mFirstFragment.setmRecommendVideos(absXml.videoList);
+            }
+            if (freshCount > 0 && CategorySourceFailover.hasMissingCategory(mapped)) {
+                supplementMissingCategoriesAsync(source, mapped, absXml);
             }
             if (freshCount < 5) scheduleCategoryRetry();
             else mHandler.removeCallbacks(categoryRetry);
@@ -1146,8 +1158,91 @@ public class HomeActivity extends BaseActivity implements View.OnClickListener {
 
     public void retryCategoryMetadata() {
         if (categoryMetadataPending) return;
+        failedCategorySourceKeys.clear();
         categoryMetadataAttempts = 0;
         requestCategoryMetadata();
+    }
+
+    /**
+     * 分类页首屏加载失败或超时时调用：若用户未手动锁定首页源，自动切换到下一个健康候选分类源。
+     */
+    public boolean trySwitchCategoryBackupSource(String failedSourceKey) {
+        if (!homeConfigReady || isFinishing() || isDestroyed()) return false;
+        return tryFailoverToNextCategorySource(failedSourceKey);
+    }
+
+    private boolean isUserLockedHomeSource() {
+        try {
+            return Hawk.isBuilt() && !NullUtil.isNull(Hawk.get(HawkConfig.USER_HOME_API, ""));
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private boolean tryFailoverToNextCategorySource(String failedSourceKey) {
+        if (isUserLockedHomeSource()) return false;
+        if (!NullUtil.isNull(failedSourceKey)) {
+            failedCategorySourceKeys.add(failedSourceKey);
+        }
+        SiteBean current = ApiConfig.getInstance().getHomeBean();
+        if (current != null && !NullUtil.isNull(current.getKey())) {
+            failedCategorySourceKeys.add(current.getKey());
+        }
+        SiteBean next = CategorySourceFailover.nextCandidate(
+                ApiConfig.getInstance().getSiteBeanList(), failedCategorySourceKeys);
+        if (next == null) return false;
+        L.w("首页分类源自动故障转移：" + (failedSourceKey == null ? "" : failedSourceKey) + " -> " + next.getKey());
+        categoryMetadataPending = false;
+        categorySupplementGeneration++;
+        mHandler.removeCallbacks(categoryRetry);
+        mHandler.removeCallbacks(categoryMetadataTimeout);
+        if (sourceViewModel != null) sourceViewModel.cancelSortRequests();
+        ApiConfig.getInstance().setHomeBean(next);
+        categorySourceIdentity = "";
+        categoryMetadataAttempts = 0;
+        mHandler.post(this::requestCategoryMetadata);
+        return true;
+    }
+
+    /**
+     * 主首页源缺少个别固定分类（如短剧）时，后台从另一个健康采集源补齐缺失槽位，不覆盖主源已有分类。
+     */
+    private void supplementMissingCategoriesAsync(SiteBean primarySource,
+                                                  List<MovieSort.SortData> currentMapped,
+                                                  AbsSortXml primaryAbsXml) {
+        if (primarySource == null || currentMapped == null || !CategorySourceFailover.hasMissingCategory(currentMapped)) {
+            return;
+        }
+        final java.util.Set<String> excluded = new java.util.HashSet<>(failedCategorySourceKeys);
+        excluded.add(primarySource.getKey());
+        final SiteBean backup = CategorySourceFailover.nextHttpCollectCandidate(
+                ApiConfig.getInstance().getSiteBeanList(), excluded);
+        if (backup == null || NullUtil.isNull(backup.getApi())) return;
+        final int generation = ++categorySupplementGeneration;
+        final String primaryIdentity = categorySourceIdentity;
+        final List<MovieSort.SortData> baseCopy = new ArrayList<>(currentMapped);
+        AppExecutors.io().execute(() -> {
+            String api = ApiConfig.normalizeUrl(backup.getApi());
+            String url = api + (api.contains("?") ? "&ac=list" : "?ac=list");
+            ApiConfig.HttpResult res = ApiConfig.httpGetWithOkhttpUA(url);
+            if (!res.ok()) return;
+            List<MovieSort.SortData> rawBackup = CategorySourceFailover.parseHttpCollectClasses(res.body, backup.getKey());
+            if (rawBackup.isEmpty()) return;
+            List<MovieSort.SortData> mappedBackup = DefaultConfig.adjustSort(backup.getKey(), rawBackup, true);
+            List<MovieSort.SortData> merged = CategorySourceFailover.mergeMissingCategories(baseCopy, mappedBackup);
+            if (availableCategoryCount(merged) <= availableCategoryCount(baseCopy)) return;
+            mHandler.post(() -> {
+                if (isFinishing() || isDestroyed()
+                        || generation != categorySupplementGeneration
+                        || !primaryIdentity.equals(categorySourceIdentity)) {
+                    return;
+                }
+                Hawk.put(categoryCacheKey(primarySource), new Gson().toJson(merged));
+                applyCategoryList(merged, primaryAbsXml);
+                L.w("首页缺项分类跨源补位成功：backup=" + backup.getKey()
+                        + " count=" + availableCategoryCount(merged));
+            });
+        });
     }
 
     private void requestCategoryMetadata() {
@@ -1171,19 +1266,24 @@ public class HomeActivity extends BaseActivity implements View.OnClickListener {
         categoryMetadataAttempts++;
         mHandler.removeCallbacks(categoryRetry);
         mHandler.removeCallbacks(categoryMetadataTimeout);
-        mHandler.postDelayed(categoryMetadataTimeout, 20000L);
+        mHandler.postDelayed(categoryMetadataTimeout, CATEGORY_METADATA_TIMEOUT_MS);
         sourceViewModel.getSort(source.getKey());
     }
 
     private void scheduleCategoryRetry() {
         mHandler.removeCallbacks(categoryRetry);
-        if (categoryMetadataAttempts < 3) mHandler.postDelayed(categoryRetry, 2000L);
+        if (categoryMetadataAttempts < 2) mHandler.postDelayed(categoryRetry, CATEGORY_RETRY_DELAY_MS);
     }
 
     private void onCategoryMetadataTimeout() {
         if (!categoryMetadataPending) return;
         categoryMetadataPending = false;
         sourceViewModel.cancelSortRequests();
+        SiteBean current = ApiConfig.getInstance().getHomeBean();
+        String failedKey = current == null ? "" : current.getKey();
+        if (tryFailoverToNextCategorySource(failedKey)) {
+            return;
+        }
         scheduleCategoryRetry();
     }
 
@@ -1445,6 +1545,8 @@ public class HomeActivity extends BaseActivity implements View.OnClickListener {
         homeSpiderReady = false;
         categoryMetadataPending = false;
         categorySourceIdentity = "";
+        failedCategorySourceKeys.clear();
+        categorySupplementGeneration++;
         mSortSignature = "";
         mCurrentSelected = 0;
         mSortFocused = 0;
