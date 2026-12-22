@@ -73,6 +73,8 @@
                 android:text="x1.0" android:contentDescription="播放速度" android:layout_marginRight="8dp" />
             <TextView android:id="@+id/play_episode" style="@style/PlayerOverlayText"
                 android:text="选集" android:contentDescription="选择剧集" android:layout_marginRight="8dp" />
+            <TextView android:id="@+id/play_cast" style="@style/PlayerOverlayText"
+                android:text="投屏" android:contentDescription="投屏到电视" android:layout_marginRight="8dp" />
                 <ImageButton android:id="@+id/play_scale" style="@style/PlayerOverlayIcon"
                     android:src="@drawable/ic_player_aspect" android:contentDescription="画面比例" android:layout_marginRight="8dp" />
                 </LinearLayout>

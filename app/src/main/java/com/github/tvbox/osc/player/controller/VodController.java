@@ -58,6 +58,7 @@ public class VodController extends BaseController {
     private TextView mCurrentTimeTV;
     private TextView mTotalTimeTV;
     private View mEpisodeBtn;
+    private View mCastBtn;
     private boolean mIsDragging;
     private LinearLayout mProgressLayout;
     private TextView mProgressTv;
@@ -196,6 +197,13 @@ public class VodController extends BaseController {
         mCurrentTimeTV = findViewById(R.id.curr_time);
         mTotalTimeTV = findViewById(R.id.total_time);
         mEpisodeBtn = findViewById(R.id.play_episode);
+        mCastBtn = findViewById(R.id.play_cast);
+        if (mCastBtn != null) {
+            mCastBtn.setOnClickListener(v -> {
+                hideBottom(false);
+                if (controlListener != null) controlListener.openCast();
+            });
+        }
         mPlayTitleTV = findViewById(R.id.tv_info_name);
         mSeekBar = findViewById(R.id.seekBar);
         mPlayingBtn = findViewById(R.id.playingTV);
@@ -1383,7 +1391,7 @@ public class VodController extends BaseController {
                 && keyCode != KeyEvent.KEYCODE_DPAD_UP) return false;
         View focused = findFocus();
         View[] controls = {mPreBtn, mPlayingBtn, mNextBtn, mPlayerRetryTv, mPlayerTV,
-                mPlayerIJKTV, mPlayerSpeedBtn, mEpisodeBtn, mPlayerScaleBtn};
+                mPlayerIJKTV, mPlayerSpeedBtn, mEpisodeBtn, mCastBtn, mPlayerScaleBtn};
         for (int i = 0; i < controls.length; i++) {
             if (focused == null || focused != controls[i]) continue;
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
@@ -1484,6 +1492,7 @@ public class VodController extends BaseController {
         void errReplay();
         void showSubtitles();
         void showAudioTracks();
+        void openCast();
     }
 
 }

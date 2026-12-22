@@ -35,6 +35,10 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.github.tvbox.osc.api.ApiConfig;
+import com.github.tvbox.osc.cast.CastMedia;
+import com.github.tvbox.osc.cast.CastOverlayController;
+import com.github.tvbox.osc.cast.CastPlaybackState;
+import com.github.tvbox.osc.cast.CastRemoteReceiver;
 import com.github.tvbox.osc.base.BaseActivity;
 import com.github.tvbox.osc.bean.ParseBean;
 import com.github.tvbox.osc.bean.PlayBean;
@@ -82,7 +86,7 @@ import xyz.doikki.videoplayer.player.ProgressManager;
 import xyz.doikki.videoplayer.player.VideoView;
 import xyz.doikki.videoplayer.util.PrintUtil;
 
-public class PlayActivity extends BaseActivity  implements View.OnClickListener {
+public class PlayActivity extends BaseActivity implements View.OnClickListener, CastRemoteReceiver.ActivePlayerBridge {
     private VideoView mVideoView;
     private TextView mTimeTV;
     private TextView mPlayLoadTipTV;
@@ -121,7 +125,31 @@ public class PlayActivity extends BaseActivity  implements View.OnClickListener 
     private PlayBean mPlayBean;
     private String mLegacyProgressKey;
     /** 本次实际播放地址：旧版本以播放 URL 作为进度 key，用它兜底读取老进度 */
+    private static final String EXTRA_CAST_DIRECT = "cast_direct";
+    private static final String EXTRA_CAST_TITLE = "cast_title";
+    private static final String EXTRA_CAST_EPISODE = "cast_episode";
+    private static final String EXTRA_CAST_URL = "cast_url";
+    private static final String EXTRA_CAST_HEADERS = "cast_headers";
+    private static final String EXTRA_CAST_POSITION = "cast_position";
+
     private String mCurrentPlayUrl;
+    private HashMap<String, String> mCurrentPlayHeaders;
+    private CastOverlayController mCastOverlay;
+    private boolean mDirectCastMode = false;
+    private long mPendingCastSeekMs = 0L;
+
+    public static Intent createDirectCastIntent(Context context, CastMedia media) {
+        Intent intent = new Intent(context, PlayActivity.class);
+        intent.putExtra(EXTRA_CAST_DIRECT, true);
+        intent.putExtra(EXTRA_CAST_TITLE, media.title);
+        intent.putExtra(EXTRA_CAST_EPISODE, media.episodeName);
+        intent.putExtra(EXTRA_CAST_URL, media.url);
+        intent.putExtra(EXTRA_CAST_POSITION, media.positionMs);
+        if (!media.headers.isEmpty()) {
+            intent.putExtra(EXTRA_CAST_HEADERS, new HashMap<>(media.headers));
+        }
+        return intent;
+    }
     private String mResumeKey;
     private String mResumeNameKey;
     private String mResumeIndexKey;
@@ -209,12 +237,22 @@ public class PlayActivity extends BaseActivity  implements View.OnClickListener 
                 mController.findViewById(R.id.player_subtitle_text), mVodPlayerCfgJsonObject,
                 this::savePlayerConfig, () -> mController.setOptionsOpen(true),
                 () -> { if (mController != null) mController.setOptionsOpen(false); });
-        preGetPlayUrl();
+        initCastOverlay();
+        CastRemoteReceiver.attachPlayer(this);
+        if (mDirectCastMode && !NullUtil.isNull(mCurrentPlayUrl)) {
+            playVideo(mCurrentPlayUrl, mCurrentPlayHeaders);
+        } else {
+            preGetPlayUrl();
+        }
         PrintUtil.printPlayErrorMap();
     }
 
     private void getIntentData() {
         Intent intent = getIntent();
+        if (intent != null && intent.getBooleanExtra(EXTRA_CAST_DIRECT, false)) {
+            applyDirectCastIntent(intent);
+            return;
+        }
         if (intent != null && intent.getExtras() != null) {
             Bundle bundle = intent.getExtras();
             mVodInfo = (VodInfo) bundle.getSerializable("VodInfo");
@@ -224,10 +262,70 @@ public class PlayActivity extends BaseActivity  implements View.OnClickListener 
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.getBooleanExtra(EXTRA_CAST_DIRECT, false)) {
+            applyDirectCastIntent(intent);
+            if (!NullUtil.isNull(mCurrentPlayUrl)) {
+                playVideo(mCurrentPlayUrl, mCurrentPlayHeaders);
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void applyDirectCastIntent(Intent intent) {
+        String title = intent.getStringExtra(EXTRA_CAST_TITLE);
+        String episode = intent.getStringExtra(EXTRA_CAST_EPISODE);
+        String url = intent.getStringExtra(EXTRA_CAST_URL);
+        long posMs = intent.getLongExtra(EXTRA_CAST_POSITION, 0L);
+        HashMap<String, String> hdrs = null;
+        Object rawHdr = intent.getSerializableExtra(EXTRA_CAST_HEADERS);
+        if (rawHdr instanceof HashMap) {
+            hdrs = (HashMap<String, String>) rawHdr;
+        }
+        applyDirectCastMedia(new CastMedia(title, episode, url, hdrs, posMs, 0L));
+    }
+
+    private void applyDirectCastMedia(CastMedia media) {
+        mDirectCastMode = true;
+        mCurrentPlayUrl = media.url;
+        mCurrentPlayHeaders = media.headers.isEmpty() ? null : new HashMap<>(media.headers);
+        mPendingCastSeekMs = media.positionMs;
+        VodInfo info = new VodInfo();
+        info.id = "cast_" + Math.abs(media.url.hashCode());
+        info.name = media.title.isEmpty() ? "投屏播放" : media.title;
+        info.sourceKey = "__zmovie_cast__";
+        info.playFlag = "投屏直连";
+        info.playIndex = 0;
+        info.seriesMap = new java.util.LinkedHashMap<>();
+        java.util.List<VodInfo.VodSeries> list = new java.util.ArrayList<>();
+        list.add(new VodInfo.VodSeries(media.episodeName.isEmpty() ? "当前播放" : media.episodeName, media.url));
+        info.seriesMap.put(info.playFlag, list);
+        info.seriesFlags = new java.util.ArrayList<>();
+        info.seriesFlags.add(new VodInfo.VodSeriesFlag(info.playFlag));
+        mVodInfo = info;
+        mSourceKeyStr = info.sourceKey;
+        mSiteBean = null;
+        if (mPlayBean == null) mPlayBean = new PlayBean();
+        mPlayBean.url = media.url;
+        mPlayBean.playUrl = media.url;
+        mPlayBean.headersMap = mCurrentPlayHeaders;
+        mPlayBean.flag = info.playFlag;
+        mPlayBean.progressKeyStr = "cast_" + info.id;
+        if (mMovieNameTV != null) {
+            mMovieNameTV.setText(media.displayTitle());
+        }
+        if (mController != null) {
+            mController.setTitle(media.displayTitle());
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         L.d("onResume()");
-        if (mVideoView != null) {
+        if (mVideoView != null && (mCastOverlay == null || !mCastOverlay.isCasting())) {
             mVideoView.resume();
         }
         if (mPlaybackOptions != null) mPlaybackOptions.onResume();
@@ -584,6 +682,11 @@ public class PlayActivity extends BaseActivity  implements View.OnClickListener 
             public void showAudioTracks() {
                 if (mPlaybackOptions != null) mPlaybackOptions.showAudioTracks();
             }
+
+            @Override
+            public void openCast() {
+                if (mCastOverlay != null) mCastOverlay.openDevicePicker();
+            }
         });
         mVideoView.addControlView(mController);
         if (mVodInfo != null && mVodInfo.seriesMap != null && mVodInfo.playFlag != null) {
@@ -840,8 +943,18 @@ public class PlayActivity extends BaseActivity  implements View.OnClickListener 
                         playUrl = playUrl.replace("bf.hhuus.com", "play.hhuus.com");
                         L.d("after replace playUrl=" + playUrl);
                     }
-                    //记录最终播放地址，供旧版 URL 进度兜底读取
+                    //记录最终播放地址与请求头，供投屏与旧版 URL 进度兜底读取
                     mCurrentPlayUrl = playUrl;
+                    mCurrentPlayHeaders = headers == null ? null : new HashMap<>(headers);
+                    if (mCastOverlay != null && mCastOverlay.isCasting()) {
+                        hideTipsView();
+                        playbackStartPending = false;
+                        mHandler.removeCallbacks(playbackStartTimeout);
+                        CastMedia nextMedia = new CastMedia(
+                                mVodInfo.name, vs.name, playUrl, mCurrentPlayHeaders, 0L, 0L);
+                        mCastOverlay.pushNewEpisode(nextMedia);
+                        return;
+                    }
 
                     try {
                         int playerType = mVodPlayerCfgJsonObject.getInt("pl");
@@ -1002,6 +1115,10 @@ public class PlayActivity extends BaseActivity  implements View.OnClickListener 
 
     @Override
     public void onBackPressed() {
+        if (mCastOverlay != null && mCastOverlay.isCasting()) {
+            mCastOverlay.exitCast(true);
+            return;
+        }
         dismissResumePrompt(false);
         if (mController != null && mController.lockWarning()) {
             return;
@@ -1166,6 +1283,11 @@ public class PlayActivity extends BaseActivity  implements View.OnClickListener 
             }
             mResumePosition = st * 1000L;
         }
+        if (mPendingCastSeekMs > 0L) {
+            mResumePosition = mPendingCastSeekMs;
+            mHasSavedResumePosition = false;
+            mPendingCastSeekMs = 0L;
+        }
         L.d("resume read key=" + mResumeKey + " position=" + mResumePosition);
     }
 
@@ -1269,6 +1391,11 @@ public class PlayActivity extends BaseActivity  implements View.OnClickListener 
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        CastRemoteReceiver.detachPlayer(this);
+        if (mCastOverlay != null) {
+            mCastOverlay.release();
+            mCastOverlay = null;
+        }
         dismissResumePrompt(false);
         if (mHandler != null) {
             mHandler.removeCallbacks(mProgressSaveRunnable);
@@ -1699,4 +1826,110 @@ public class PlayActivity extends BaseActivity  implements View.OnClickListener 
         }
     }
 
+
+    private void initCastOverlay() {
+        mCastOverlay = new CastOverlayController(this, findViewById(android.R.id.content), new CastOverlayController.Host() {
+            @Override
+            public CastMedia buildCurrentCastMedia() {
+                if (NullUtil.isNull(mCurrentPlayUrl)) return null;
+                String title = mVodInfo == null ? "" : (mVodInfo.name == null ? "" : mVodInfo.name);
+                String epName = "";
+                if (mVodInfo != null && mVodInfo.seriesMap != null && mVodInfo.playFlag != null) {
+                    java.util.List<VodInfo.VodSeries> eps = mVodInfo.seriesMap.get(mVodInfo.playFlag);
+                    if (eps != null && mVodInfo.playIndex >= 0 && mVodInfo.playIndex < eps.size()) {
+                        epName = eps.get(mVodInfo.playIndex).name;
+                    }
+                }
+                long pos = mVideoView != null ? Math.max(0L, mVideoView.getCurrentPosition()) : 0L;
+                long dur = mVideoView != null ? Math.max(0L, mVideoView.getDuration()) : 0L;
+                return new CastMedia(title, epName, mCurrentPlayUrl, mCurrentPlayHeaders, pos, dur);
+            }
+
+            @Override
+            public void pauseLocalPlaybackForCast() {
+                if (mVideoView != null) {
+                    try {
+                        mVideoView.pause();
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if (mController != null) {
+                    mController.hideBottom(false);
+                }
+            }
+
+            @Override
+            public void resumeLocalPlaybackAfterCast(long positionMs) {
+                if (!isActivityActive() || mVideoView == null) return;
+                if (NullUtil.isNull(mCurrentPlayUrl)) return;
+                if (positionMs > 0L) {
+                    mPendingCastSeekMs = positionMs;
+                }
+                if (mVideoView.getCurrentPlayState() == VideoView.STATE_PAUSED
+                        || mVideoView.getCurrentPlayState() == VideoView.STATE_PLAYING) {
+                    if (positionMs > 0L) {
+                        mVideoView.seekTo(positionMs);
+                    }
+                    mVideoView.start();
+                } else {
+                    playVideo(mCurrentPlayUrl, mCurrentPlayHeaders);
+                }
+            }
+
+            @Override
+            public void requestPreviousEpisodeForCast() {
+                playPrevious();
+            }
+
+            @Override
+            public void requestNextEpisodeForCast() {
+                playNext();
+            }
+        });
+    }
+
+    @Override
+    public void onRemoteCastPlay(CastMedia media) {
+        if (!isActivityActive() || media == null || media.url.isEmpty()) return;
+        if (mCastOverlay != null && mCastOverlay.isCasting()) {
+            mCastOverlay.exitCast(false);
+        }
+        applyDirectCastMedia(media);
+        playVideo(mCurrentPlayUrl, mCurrentPlayHeaders);
+    }
+
+    @Override
+    public void onRemoteCastControl(String action, long positionMs, int deltaVolume) {
+        if (!isActivityActive() || mVideoView == null) return;
+        if ("play".equals(action)) {
+            mVideoView.start();
+        } else if ("pause".equals(action)) {
+            mVideoView.pause();
+        } else if ("seek".equals(action)) {
+            mVideoView.seekTo(Math.max(0L, positionMs));
+        } else if ("stop".equals(action)) {
+            finish();
+        }
+    }
+
+    @Override
+    public CastPlaybackState getRemoteCastState() {
+        if (!isActivityActive() || mVideoView == null) {
+            return new CastPlaybackState(false, true, 0L, 0L, -1, "已退出");
+        }
+        int st = mVideoView.getCurrentPlayState();
+        boolean playing = (st == VideoView.STATE_PLAYING || st == VideoView.STATE_BUFFERING || st == VideoView.STATE_PREPARING);
+        boolean stopped = (st == VideoView.STATE_IDLE || st == VideoView.STATE_PLAYBACK_COMPLETED || st == VideoView.STATE_ERROR);
+        String text = st == VideoView.STATE_PLAYING ? "电视播放中"
+                : (st == VideoView.STATE_PAUSED ? "已暂停"
+                : (st == VideoView.STATE_BUFFERING || st == VideoView.STATE_PREPARING ? "电视缓冲中…" : "已停止"));
+        long pos = 0L;
+        long dur = 0L;
+        try {
+            pos = Math.max(0L, mVideoView.getCurrentPosition());
+            dur = Math.max(0L, mVideoView.getDuration());
+        } catch (Throwable ignored) {
+        }
+        return new CastPlaybackState(playing, stopped, pos, dur, -1, text);
+    }
 }

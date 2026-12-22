@@ -82,6 +82,7 @@ public class ControlManager {
                 mServer.start();
                 com.github.catvod.Proxy.set(RemoteServer.serverPort);
                 IjkMediaPlayer.setDotPort(Hawk.get(HawkConfig.DOH_URL, 0) > 0, RemoteServer.serverPort);
+                com.github.tvbox.osc.cast.ZMovieCastResponder.start(mContext);
                 break;
             } catch (IOException ex) {
                 RemoteServer.serverPort++;
@@ -91,6 +92,7 @@ public class ControlManager {
     }
 
     public void stopServer() {
+        com.github.tvbox.osc.cast.ZMovieCastResponder.stop();
         if (mServer != null) {
             try {
                 if (mServer.isStarting()) {

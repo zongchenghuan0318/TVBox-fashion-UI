@@ -7,6 +7,8 @@ import android.net.wifi.WifiManager;
 import android.os.Environment;
 
 import com.github.tvbox.osc.api.ApiConfig;
+import com.github.tvbox.osc.cast.CastProxyManager;
+import com.github.tvbox.osc.cast.CastRemoteReceiver;
 import com.github.tvbox.osc.event.ServerEvent;
 import com.github.tvbox.osc.util.FileUtils;
 import com.github.tvbox.osc.util.OkGoHelper;
@@ -104,7 +106,11 @@ public class RemoteServer extends NanoHTTPD {
                         return process.doResponse(session, fileName, session.getParms(), null);
                     }
                 }
-                if (fileName.equals("/proxy") || fileName.startsWith("/proxy/")) {
+                if (fileName.equals("/cast/stream")) {
+                    return CastProxyManager.handleStreamRequest(session, session.getParms());
+                } else if (fileName.equals("/cast/status")) {
+                    return createJSONResponse(NanoHTTPD.Response.Status.OK, CastRemoteReceiver.buildStatusJson(mContext));
+                } else if (fileName.equals("/proxy") || fileName.startsWith("/proxy/")) {
                     return handleProxyRequest(session, fileName, session.getParms(), null);
                 } else if (fileName.startsWith("/file/")) {
                     try {
@@ -162,6 +168,16 @@ public class RemoteServer extends NanoHTTPD {
                     if (process.isRequest(session, fileName)) {
                         return process.doResponse(session, fileName, session.getParms(), files);
                     }
+                }
+                if (fileName.equals("/cast/play")) {
+                    boolean ok = CastRemoteReceiver.handlePlayRequest(mContext, files.get("postData"));
+                    return createJSONResponse(ok ? NanoHTTPD.Response.Status.OK : NanoHTTPD.Response.Status.BAD_REQUEST,
+                            ok ? "{\"ok\":true}" : "{\"ok\":false}");
+                }
+                if (fileName.equals("/cast/control")) {
+                    boolean ok = CastRemoteReceiver.handleControlRequest(mContext, files.get("postData"));
+                    return createJSONResponse(ok ? NanoHTTPD.Response.Status.OK : NanoHTTPD.Response.Status.BAD_REQUEST,
+                            ok ? "{\"ok\":true}" : "{\"ok\":false}");
                 }
                 if (fileName.equals("/proxy") || fileName.startsWith("/proxy/")) {
                     return handleProxyRequest(session, fileName, session.getParms(), files);

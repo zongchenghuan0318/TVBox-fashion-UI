@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="600mm"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/shape_dialog_bg_main"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="28mm"
+            android:paddingTop="22mm"
+            android:paddingRight="24mm"
+            android:paddingBottom="14mm">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:singleLine="true"
+                    android:text="选择投屏设备"
+                    android:textColor="@color/color_FFFFFF"
+                    android:textSize="22mm" />
+
+                <TextView
+                    android:id="@+id/tvCastScanStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4mm"
+                    android:singleLine="true"
+                    android:text="正在搜索局域网内的 Z影视 与 DLNA 设备…"
+                    android:textColor="@color/settings_text_secondary"
+                    android:textSize="14mm" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/pbCastScanning"
+                android:layout_width="24mm"
+                android:layout_height="24mm"
+                android:indeterminate="true" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1mm"
+            android:layout_marginLeft="24mm"
+            android:layout_marginRight="24mm"
+            android:background="#1AFFFFFF" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="260mm"
+            android:paddingLeft="20mm"
+            android:paddingTop="12mm"
+            android:paddingRight="20mm"
+            android:paddingBottom="8mm">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvCastDevices"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:overScrollMode="never" />
+
+            <TextView
+                android:id="@+id/tvCastEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:lineSpacingMultiplier="1.35"
+                android:paddingLeft="24mm"
+                android:paddingRight="24mm"
+                android:text="暂未发现可投屏设备\n请确认手机与电视连接同一 Wi-Fi，并开启电视投屏或打开电视端 Z影视"
+                android:textColor="@color/settings_text_muted"
+                android:textSize="15mm"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="24mm"
+            android:paddingTop="8mm"
+            android:paddingRight="24mm"
+            android:paddingBottom="18mm">
+
+            <TextView
+                android:id="@+id/btnCastRescan"
+                style="@style/SettingsButton"
+                android:layout_marginRight="10mm"
+                android:minWidth="104mm"
+                android:text="重新扫描" />
+
+            <TextView
+                android:id="@+id/btnCastCancel"
+                style="@style/SettingsButton"
+                android:minWidth="88mm"
+                android:text="取消" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

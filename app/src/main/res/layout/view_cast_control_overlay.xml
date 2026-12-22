@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cast_control_overlay"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F50B0D13"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:paddingLeft="36mm"
+    android:paddingTop="24mm"
+    android:paddingRight="36mm"
+    android:paddingBottom="26mm"
+    android:visibility="gone">
+
+    <!-- 顶部栏：设备信息 + 切换设备 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/cast_mode_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/shape_settings_inset"
+            android:fontFamily="sans-serif-medium"
+            android:paddingLeft="12mm"
+            android:paddingTop="5mm"
+            android:paddingRight="12mm"
+            android:paddingBottom="5mm"
+            android:singleLine="true"
+            android:text="投屏中"
+            android:textColor="@color/settings_success"
+            android:textSize="14mm" />
+
+        <TextView
+            android:id="@+id/cast_device_label"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="12mm"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="@color/settings_text_secondary"
+            android:textSize="16mm" />
+
+        <TextView
+            android:id="@+id/cast_btn_switch"
+            android:layout_width="wrap_content"
+            android:layout_height="40mm"
+            android:layout_marginLeft="12mm"
+            android:background="@drawable/selector_settings_action"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:paddingLeft="16mm"
+            android:paddingRight="16mm"
+            android:singleLine="true"
+            android:text="切换设备"
+            android:textColor="@color/color_FFFFFF"
+            android:textSize="15mm" />
+
+        <TextView
+            android:id="@+id/cast_btn_exit"
+            android:layout_width="wrap_content"
+            android:layout_height="40mm"
+            android:layout_marginLeft="10mm"
+            android:background="@drawable/selector_settings_action"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:paddingLeft="16mm"
+            android:paddingRight="16mm"
+            android:singleLine="true"
+            android:text="退出投屏"
+            android:textColor="#FFFF8585"
+            android:textSize="15mm" />
+    </LinearLayout>
+
+    <!-- 中部剧集信息与状态卡片 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingLeft="40mm"
+        android:paddingRight="40mm">
+
+        <TextView
+            android:id="@+id/cast_media_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:maxLines="2"
+            android:textColor="@color/color_FFFFFF"
+            android:textSize="28mm" />
+
+        <TextView
+            android:id="@+id/cast_status_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10mm"
+            android:text="正在连接电视…"
+            android:textColor="@color/settings_text_secondary"
+            android:textSize="16mm" />
+
+        <TextView
+            android:id="@+id/cast_proxy_notice"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14mm"
+            android:background="@drawable/shape_settings_inset"
+            android:paddingLeft="14mm"
+            android:paddingTop="6mm"
+            android:paddingRight="14mm"
+            android:paddingBottom="6mm"
+            android:text="正在通过手机中转播放，请保持本页开启"
+            android:textColor="@color/settings_warning"
+            android:textSize="13mm"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- 进度条区 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="46mm"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/cast_curr_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="74mm"
+            android:fontFamily="monospace"
+            android:singleLine="true"
+            android:text="00:00"
+            android:textColor="@color/color_FFFFFF"
+            android:textSize="16mm" />
+
+        <SeekBar
+            android:id="@+id/cast_seek_bar"
+            android:layout_width="0dp"
+            android:layout_height="44mm"
+            android:layout_weight="1"
+            android:layout_marginLeft="10mm"
+            android:layout_marginRight="10mm"
+            android:background="@null"
+            android:max="1000"
+            android:maxHeight="5dp"
+            android:minHeight="5dp"
+            android:progressDrawable="@drawable/shape_player_control_vod_seek"
+            android:splitTrack="false"
+            android:thumb="@drawable/shape_player_control_vod_seek_thumb"
+            android:thumbOffset="0dp" />
+
+        <TextView
+            android:id="@+id/cast_total_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="74mm"
+            android:fontFamily="monospace"
+            android:gravity="end"
+            android:singleLine="true"
+            android:text="--:--"
+            android:textColor="@color/settings_text_secondary"
+            android:textSize="16mm" />
+    </LinearLayout>
+
+    <!-- 底部遥控操作栏 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12mm"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/cast_btn_vol_down"
+            android:layout_width="wrap_content"
+            android:layout_height="46mm"
+            android:layout_marginRight="10mm"
+            android:minWidth="78mm"
+            android:background="@drawable/selector_settings_action"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:paddingLeft="14mm"
+            android:paddingRight="14mm"
+            android:singleLine="true"
+            android:text="音量 -"
+            android:textColor="@color/color_FFFFFF"
+            android:textSize="15mm" />
+
+        <TextView
+            android:id="@+id/cast_btn_prev"
+            android:layout_width="wrap_content"
+            android:layout_height="46mm"
+            android:layout_marginRight="10mm"
+            android:minWidth="86mm"
+            android:background="@drawable/selector_settings_action"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:paddingLeft="14mm"
+            android:paddingRight="14mm"
+            android:singleLine="true"
+            android:text="上一集"
+            android:textColor="@color/color_FFFFFF"
+            android:textSize="15mm" />
+
+        <TextView
+            android:id="@+id/cast_btn_play_pause"
+            android:layout_width="wrap_content"
+            android:layout_height="48mm"
+            android:layout_marginRight="10mm"
+            android:minWidth="118mm"
+            android:background="@drawable/selector_search_primary_bg"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:paddingLeft="20mm"
+            android:paddingRight="20mm"
+            android:singleLine="true"
+            android:text="暂停"
+            android:textColor="@color/selector_search_primary_text"
+            android:textSize="16mm" />
+
+        <TextView
+            android:id="@+id/cast_btn_next"
+            android:layout_width="wrap_content"
+            android:layout_height="46mm"
+            android:layout_marginRight="10mm"
+            android:minWidth="86mm"
+            android:background="@drawable/selector_settings_action"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:paddingLeft="14mm"
+            android:paddingRight="14mm"
+            android:singleLine="true"
+            android:text="下一集"
+            android:textColor="@color/color_FFFFFF"
+            android:textSize="15mm" />
+
+        <TextView
+            android:id="@+id/cast_btn_vol_up"
+            android:layout_width="wrap_content"
+            android:layout_height="46mm"
+            android:minWidth="78mm"
+            android:background="@drawable/selector_settings_action"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:paddingLeft="14mm"
+            android:paddingRight="14mm"
+            android:singleLine="true"
+            android:text="音量 +"
+            android:textColor="@color/color_FFFFFF"
+            android:textSize="15mm" />
+    </LinearLayout>
+</LinearLayout>

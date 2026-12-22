@@ -153,4 +153,5 @@
             android:textColor="#D9FFFFFF"
             android:textSize="13mm" />
     </LinearLayout>
+    <include layout="@layout/view_cast_control_overlay" />
 </FrameLayout>

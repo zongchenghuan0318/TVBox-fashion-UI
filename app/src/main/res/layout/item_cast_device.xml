@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="6mm"
+    android:minHeight="58mm"
+    android:background="@drawable/selector_setting_row_unified"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="18mm"
+    android:paddingTop="10mm"
+    android:paddingRight="16mm"
+    android:paddingBottom="10mm">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvCastDeviceName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:singleLine="true"
+            android:textColor="@color/color_FFFFFF"
+            android:textSize="17mm" />
+
+        <TextView
+            android:id="@+id/tvCastDeviceHost"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2mm"
+            android:singleLine="true"
+            android:textColor="@color/settings_text_muted"
+            android:textSize="13mm" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvCastDeviceBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="12mm"
+        android:background="@drawable/shape_settings_inset"
+        android:fontFamily="sans-serif-medium"
+        android:paddingLeft="10mm"
+        android:paddingTop="4mm"
+        android:paddingRight="10mm"
+        android:paddingBottom="4mm"
+        android:singleLine="true"
+        android:textSize="12mm" />
+</LinearLayout>
