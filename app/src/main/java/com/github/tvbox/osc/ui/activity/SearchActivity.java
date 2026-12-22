@@ -232,7 +232,6 @@ public class SearchActivity extends BaseActivity {
     private static final int MAX_SOURCE_RESULTS = 30;
     private static final int MAX_TOTAL_RESULTS = 200;
     private static final Pattern AGGREGATE_NOTE = Pattern.compile("(搜索|结果|资源|合集)\\s*有?共?\\s*\\d+\\s*(条|个文件|部)");
-    private static final Pattern MATCH_SEPARATOR = Pattern.compile("[\\s·\\-:：_—/()（）\\[\\]【】《》<>]+");
 
     private final Runnable searchTimeout = new Runnable() {
         @Override
@@ -1193,8 +1192,7 @@ public class SearchActivity extends BaseActivity {
 
     /** 清理热词/联想标题：保留连字符 `-` 与中英文词间空格，避免破坏 X-Men / 007-幽灵党 / Spider Man */
     static String cleanHotWordTitle(String raw) {
-        if (raw == null) return "";
-        return raw.trim().replaceAll("[<>《》]", "").replaceAll("\\s+", " ").trim();
+        return SearchHotWordsHelper.cleanHotWordTitle(raw);
     }
 
     private void loadPinyinResult(String key) {
@@ -1341,9 +1339,8 @@ public class SearchActivity extends BaseActivity {
                 + " request=" + folderRequestId);
     }
 
-    private static final int HOT_WORDS_VISIBLE = 10;
-    private static final int HOT_WORDS_CACHE_LIMIT = 40;
-    private static final long HOT_WORDS_MAX_AGE_MS = 24 * 60 * 60 * 1000L;
+    private static final int HOT_WORDS_VISIBLE = SearchHotWordsHelper.HOT_WORDS_VISIBLE;
+    private static final long HOT_WORDS_MAX_AGE_MS = SearchHotWordsHelper.HOT_WORDS_MAX_AGE_MS;
     private static final List<String> FALLBACK_HOT_WORDS = Arrays.asList("狂飙", "三体", "繁花", "庆余年", "黑镜", "漫长的季节");
     private static final Gson HOT_WORDS_GSON = new Gson();
 
@@ -1473,9 +1470,7 @@ public class SearchActivity extends BaseActivity {
     }
 
     static HotWordsCache selectHotWordsCache(HotWordsCache home, HotWordsCache saved, String sourceScope, long now) {
-        if (home != null && home.isFresh(now)) return home;
-        if (saved == null || (saved.sourceScope != null && !saved.sourceScope.equals(sourceScope))) return home;
-        return saved.isFresh(now) || home == null || saved.updatedAt > home.updatedAt ? saved : home;
+        return SearchHotWordsHelper.selectHotWordsCache(home, saved, sourceScope, now);
     }
 
     private static String hotWordsSourceScope(SiteBean site) {
@@ -1483,13 +1478,7 @@ public class SearchActivity extends BaseActivity {
     }
 
     private static void addHotWordTitles(Set<String> words, List<Movie.Video> videos) {
-        if (videos == null) return;
-        for (Movie.Video video : videos) {
-            if (words.size() >= HOT_WORDS_CACHE_LIMIT) return;
-            if (video == null || video.isMore || isFolderItem(video)) continue;
-            String title = cleanHotWordTitle(video.name);
-            if (!title.isEmpty()) words.add(title);
-        }
+        SearchHotWordsHelper.addHotWordTitles(words, videos);
     }
 
     private void showHotWords(List<String> words) {
@@ -1499,14 +1488,7 @@ public class SearchActivity extends BaseActivity {
     }
 
     static List<String> hotWordsBatch(List<String> words, int offset) {
-        int size = words.size();
-        if (size <= HOT_WORDS_VISIBLE) return new ArrayList<>(words);
-        List<String> batch = new ArrayList<>(HOT_WORDS_VISIBLE);
-        int start = offset % size;
-        for (int i = 0; i < HOT_WORDS_VISIBLE; i++) {
-            batch.add(words.get((start + i) % size));
-        }
-        return batch;
+        return SearchHotWordsHelper.hotWordsBatch(words, offset);
     }
 
     private boolean isHotWordsRequestActive(int requestId) {
@@ -2033,70 +2015,23 @@ public class SearchActivity extends BaseActivity {
         }
     }
 
-    private static String normalizeForMatch(String text) {
-        if (text == null) return "";
-        return MATCH_SEPARATOR.matcher(text.toLowerCase(Locale.ROOT)).replaceAll("");
-    }
-
     static boolean matchesQuery(String text, String query) {
-        if (text == null || text.isEmpty() || query == null) return false;
-        String trimmedQuery = query.trim();
-        if (trimmedQuery.isEmpty()) return false;
-        String lowerText = text.toLowerCase(Locale.ROOT);
-        String lowerQuery = trimmedQuery.toLowerCase(Locale.ROOT);
-        if (lowerText.contains(lowerQuery)) {
-            return true;
-        }
-        String normText = normalizeForMatch(text);
-        String normQuery = normalizeForMatch(trimmedQuery);
-        if (!normQuery.isEmpty() && normText.contains(normQuery)) {
-            return true;
-        }
-        String[] tokens = lowerQuery.split("\\s+");
-        if (tokens.length > 1) {
-            for (String token : tokens) {
-                if (!token.isEmpty() && !lowerText.contains(token)) {
-                    return false;
-                }
-            }
-            return true;
-        }
-        return false;
+        return SearchResultMatcher.matchesQuery(text, query);
     }
 
     static boolean matchesVideo(Movie.Video video, String query) {
-        if (video == null || query == null) return false;
-        if (matchesVideoFields(video, query)) return true;
-        String[] terms = query.trim().split("[\\s\\p{Z}]+");
-        if (terms.length < 2) return false;
-        for (String term : terms) {
-            if (!term.isEmpty() && !matchesVideoFields(video, term)) return false;
-        }
-        return true;
+        return SearchResultMatcher.matchesVideo(video, query);
     }
 
-    private static boolean matchesVideoFields(Movie.Video video, String query) {
-        return matchesQuery(video.name, query) || matchesQuery(video.actor, query)
-                || matchesQuery(video.director, query);
-    }
-
-    /** 匹配度评分（同源内精准正片优先）：3=完全同名，2=前缀命中，1=片名包含，0=演员/导演命中 */
     static int matchScore(Movie.Video video, String query) {
-        if (video == null || query == null) return 0;
-        String normQuery = normalizeForMatch(query);
-        if (normQuery.isEmpty()) return 0;
-        String normName = normalizeForMatch(video.name);
-        if (normName.equals(normQuery)) return 3;
-        if (normName.startsWith(normQuery)) return 2;
-        if (matchesQuery(video.name, query)) return 1;
-        return 0;
+        return SearchResultMatcher.matchScore(video, query);
     }
 
     static List<Movie.Video> mergeAndOrderResults(List<Movie.Video> existing,
                                                   List<Movie.Video> incoming,
                                                   Map<String, Integer> order,
                                                   int maxTotal) {
-        return mergeAndOrderResults(existing, incoming, order, maxTotal, false, "");
+        return SearchResultMatcher.mergeAndOrderResults(existing, incoming, order, maxTotal);
     }
 
     static List<Movie.Video> mergeAndOrderResults(List<Movie.Video> existing,
@@ -2104,7 +2039,7 @@ public class SearchActivity extends BaseActivity {
                                                   Map<String, Integer> order,
                                                   int maxTotal,
                                                   boolean preserveExistingOrder) {
-        return mergeAndOrderResults(existing, incoming, order, maxTotal, preserveExistingOrder, "");
+        return SearchResultMatcher.mergeAndOrderResults(existing, incoming, order, maxTotal, preserveExistingOrder);
     }
 
     static List<Movie.Video> mergeAndOrderResults(List<Movie.Video> existing,
@@ -2113,68 +2048,8 @@ public class SearchActivity extends BaseActivity {
                                                   int maxTotal,
                                                   boolean preserveExistingOrder,
                                                   String query) {
-        Set<String> seen = new HashSet<>();
-        List<Movie.Video> base = new ArrayList<>(existing == null ? 0 : existing.size());
-        if (existing != null) {
-            for (Movie.Video v : existing) {
-                if (v == null) continue;
-                if (seen.add(dedupeKeyOf(v))) {
-                    base.add(v);
-                }
-            }
-        }
-        List<Movie.Video> fresh = new ArrayList<>(incoming == null ? 0 : incoming.size());
-        if (incoming != null) {
-            for (Movie.Video v : incoming) {
-                if (v == null) continue;
-                if (seen.add(dedupeKeyOf(v))) {
-                    fresh.add(v);
-                }
-            }
-        }
-        if (preserveExistingOrder && !base.isEmpty()) {
-            sortBySourceAndMatch(fresh, order, query);
-            List<Movie.Video> combined = new ArrayList<>(base.size() + fresh.size());
-            combined.addAll(base);
-            combined.addAll(fresh);
-            if (maxTotal > 0 && combined.size() > maxTotal) {
-                combined.subList(maxTotal, combined.size()).clear();
-            }
-            return combined;
-        }
-        List<Movie.Video> combined = new ArrayList<>(base.size() + fresh.size());
-        combined.addAll(base);
-        combined.addAll(fresh);
-        sortBySourceAndMatch(combined, order, query);
-        if (maxTotal > 0 && combined.size() > maxTotal) {
-            combined.subList(maxTotal, combined.size()).clear();
-        }
-        return combined;
+        return SearchResultMatcher.mergeAndOrderResults(existing, incoming, order, maxTotal, preserveExistingOrder, query);
     }
-
-    private static void sortBySourceAndMatch(List<Movie.Video> list, Map<String, Integer> order, String query) {
-        final boolean rankByMatch = query != null && !query.trim().isEmpty();
-        Collections.sort(list, (a, b) -> {
-            int orderA = (order != null && order.containsKey(a.sourceKey)) ? order.get(a.sourceKey) : Integer.MAX_VALUE;
-            int orderB = (order != null && order.containsKey(b.sourceKey)) ? order.get(b.sourceKey) : Integer.MAX_VALUE;
-            int cmp = Integer.compare(orderA, orderB);
-            if (cmp != 0 || !rankByMatch) {
-                return cmp;
-            }
-            return Integer.compare(matchScore(b, query), matchScore(a, query));
-        });
-    }
-
-    private static String dedupeKeyOf(Movie.Video video) {
-        String source = video.sourceKey == null ? "" : video.sourceKey;
-        String id = video.id == null ? "" : video.id;
-        if (!id.isEmpty()) {
-            return source + "|" + id;
-        }
-        String name = video.name == null ? "" : video.name;
-        return source + "||" + name;
-    }
-
     private void showSearchData(AbsXml absXml) {
         if (absXml == null || absXml.movie == null || NullUtil.isNull(absXml.movie.videoList)) return;
         if (resultExecutor.isShutdown()) return;

@@ -30,7 +30,6 @@ import com.orhanobut.hawk.Hawk;
 
 import org.json.JSONObject;
 
-import java.net.IDN;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -369,8 +368,8 @@ public class ApiConfig {
      * 公共头（accept + Chrome UA），aar 的 HttpDoRequest.doGetRequestInOkGo 不带 UA 覆盖，
      * 所以必须自己带上 okhttp UA 请求。
      */
-    public static final String UA_OKHTTP = "okhttp/3.12.1";
-    static final int HTTP_CONNECT_TIMEOUT_MS = 5000;
+    public static final String UA_OKHTTP = ApiHttpClient.UA_OKHTTP;
+    static final int HTTP_CONNECT_TIMEOUT_MS = ApiHttpClient.HTTP_CONNECT_TIMEOUT_MS;
     // 启动时逐个校验配置源的单次超时：比直播源更短，全部不通时不让用户等太久
     private static final int CONFIG_STARTUP_TIMEOUT_MS = 4000;
 
@@ -393,135 +392,25 @@ public class ApiConfig {
         }
     }
 
-    /**
-     * 用 OkGo 已配置好的 OkHttpClient 直接 GET（绕开 OkGo 的浏览器公共头），带出响应码与异常信息
-     */
     public static HttpResult httpGetWithOkhttpUA(String url) {
-        return httpGetWithOkhttpUA(url, 0);
+        return ApiHttpClient.httpGetWithOkhttpUA(url);
     }
 
     static HttpResult httpGetWithOkhttpUA(String url, int timeoutMs) {
-        okhttp3.Request request = new okhttp3.Request.Builder()
-                .url(url)
-                .header("User-Agent", UA_OKHTTP)
-                .build();
-        try {
-            okhttp3.OkHttpClient client = OkGo.getInstance().getOkHttpClient();
-            if (timeoutMs > 0) {
-                client = client.newBuilder()
-                        .connectTimeout(Math.min(timeoutMs, HTTP_CONNECT_TIMEOUT_MS), TimeUnit.MILLISECONDS)
-                        .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
-                        .callTimeout(timeoutMs, TimeUnit.MILLISECONDS)
-                        .build();
-            }
-            okhttp3.Response response = client.newCall(request).execute();
-            try {
-                if (!response.isSuccessful()) {
-                    L.w("getWithOkhttpUA 失败 code=" + response.code() + " url=" + url);
-                }
-                String body = response.body() == null ? "" : response.body().string();
-                return new HttpResult(response.code(), body, "");
-            } finally {
-                response.close();
-            }
-        } catch (Throwable th) {
-            L.w("getWithOkhttpUA 异常 " + th.getMessage() + " url=" + url);
-            return new HttpResult(-1, "", th.getMessage() == null ? th.toString() : th.getMessage());
-        }
+        return ApiHttpClient.httpGetWithOkhttpUA(url, timeoutMs);
     }
 
-    /**
-     * 用 OkGo 已配置好的 OkHttpClient 直接 GET（绕开 OkGo 的浏览器公共头），返回响应体字符串
-     */
     public static String getWithOkhttpUA(String url) {
-        HttpResult result = httpGetWithOkhttpUA(url);
-        return result.ok() ? result.body : "";
+        return ApiHttpClient.getWithOkhttpUA(url);
     }
 
-    /**
-     * 用 OkGo 已配置好的 OkHttpClient 直接 GET，可自定义请求头与超时。
-     * 豆瓣接口按出口 IP 风控，需要带上来源页 Referer 与固定的 bid Cookie；
-     * aar 的 HttpDoRequest.doGetRequestInOkGo 传不进这两个头，所以这里自己发请求。
-     */
     public static String getWithHeaders(String url, java.util.Map<String, String> headers, int timeoutMs) {
-        okhttp3.Request.Builder builder = new okhttp3.Request.Builder().url(url);
-        if (headers != null) {
-            for (java.util.Map.Entry<String, String> entry : headers.entrySet()) {
-                builder.header(entry.getKey(), entry.getValue());
-            }
-        }
-        okhttp3.OkHttpClient client = OkGo.getInstance().getOkHttpClient();
-        if (timeoutMs > 0) {
-            //newBuilder 复用同一个连接池与线程池，只改超时，开销很小
-            client = client.newBuilder()
-                    .connectTimeout(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
-                    .readTimeout(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
-                    .callTimeout(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
-                    .build();
-        }
-        try {
-            okhttp3.Response response = client.newCall(builder.build()).execute();
-            try {
-                if (!response.isSuccessful()) {
-                    L.w("getWithHeaders 失败 code=" + response.code() + " url=" + url);
-                    return null;
-                }
-                return response.body() == null ? null : response.body().string();
-            } finally {
-                response.close();
-            }
-        } catch (Throwable th) {
-            L.w("getWithHeaders 异常 " + th.getMessage() + " url=" + url);
-            return null;
-        }
+        return ApiHttpClient.getWithHeaders(url, headers, timeoutMs);
     }
 
-    /**
-     * 地址归一化：域名部分含中文等非 ASCII 字符时转成 punycode（如 http://肥猫.net/ →
-     * http://xn--z7x900a.net/），否则 okhttp 的 Request.Builder 会直接抛 "unexpected url"。
-     */
     public static String normalizeUrl(String raw) {
-        if (NullUtil.isNull(raw)) return raw;
-        String url = raw.trim();
-        int schemeIdx = url.indexOf("://");
-        if (schemeIdx < 0) return url;
-        int authStart = schemeIdx + 3;
-        int authEnd = url.length();
-        for (int i = authStart; i < url.length(); i++) {
-            char c = url.charAt(i);
-            if (c == '/' || c == '?' || c == '#') {
-                authEnd = i;
-                break;
-            }
-        }
-        String authority = url.substring(authStart, authEnd);
-        int at = authority.lastIndexOf('@');
-        String userInfo = at >= 0 ? authority.substring(0, at + 1) : "";
-        String hostPort = at >= 0 ? authority.substring(at + 1) : authority;
-        String host = hostPort;
-        String port = "";
-        int colon = hostPort.lastIndexOf(':');
-        if (colon >= 0 && hostPort.indexOf(']') < 0) {
-            host = hostPort.substring(0, colon);
-            port = hostPort.substring(colon);
-        }
-        boolean ascii = true;
-        for (int i = 0; i < host.length(); i++) {
-            if (host.charAt(i) > 127) {
-                ascii = false;
-                break;
-            }
-        }
-        if (ascii) return url;
-        try {
-            String puny = IDN.toASCII(host);
-            return url.substring(0, authStart) + userInfo + puny + port + url.substring(authEnd);
-        } catch (Exception e) {
-            L.w("normalizeUrl 失败 host=" + host);
-            return url;
-        }
+        return ApiHttpClient.normalizeUrl(raw);
     }
-
     /**
      * 配置校验结果（只在本地校验，不写 ApiConfig 单例，旧配置零改动）
      */
@@ -1333,15 +1222,7 @@ public class ApiConfig {
     }
 
     private static String sanitizeProbeHttpUrl(String rawUrl) {
-        if (NullUtil.isNull(rawUrl)) return "";
-        String normalized = normalizeUrl(rawUrl);
-        if (NullUtil.isNull(normalized)) return "";
-        String trimmed = normalized.trim();
-        String lower = trimmed.toLowerCase(Locale.ROOT);
-        if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
-            return "";
-        }
-        return trimmed;
+        return ApiHttpClient.sanitizeProbeHttpUrl(rawUrl);
     }
 
     static void sortHomeCandidates(List<SiteBean> beans, String preferredKey) {
@@ -1504,59 +1385,11 @@ public class ApiConfig {
     }
 
     private IJKCode createHardwareCodec() {
-        // 硬解码 (Hardware decoding with low-latency and anti-stutter defaults)
-        IJKCode hardCodec = new IJKCode();
-        hardCodec.setName(HawkConfig.IJK_CODEC_DEFAULT);
-        LinkedHashMap<String, String> hardOpt = new LinkedHashMap<>();
-        hardOpt.put("4|mediacodec", "1");
-        hardOpt.put("4|mediacodec-auto-rotate", "1");
-        hardOpt.put("4|mediacodec-handle-resolution-change", "1");
-        hardOpt.put("4|mediacodec-hevc", "1");
-        hardOpt.put("4|framedrop", "1");
-        hardOpt.put("4|packet-buffering", "1");
-        hardOpt.put("4|first-high-water-mark-ms", "1200");
-        hardOpt.put("4|next-high-water-mark-ms", "2500");
-        hardOpt.put("4|last-high-water-mark-ms", "300000");  // 点播最多向前预读 5 分钟
-        hardOpt.put("4|max-buffer-size", "100663296");       // 96MB 内存水库
-        hardOpt.put("4|accurate-seek-timeout", "300");
-        hardOpt.put("1|fflags", "fastseek");
-        hardOpt.put("1|dns_cache_clear", "1");
-        hardOpt.put("1|reconnect", "1");
-        hardCodec.setOption(hardOpt);
-        return hardCodec;
+        return IjkCodecCatalog.createHardwareCodec();
     }
 
     public List<IJKCode> getDefaultIjkCodes(String selectedName) {
-        List<IJKCode> list = new ArrayList<>();
-        IJKCode hardCodec = createHardwareCodec();
-
-        // 软解码 (Software decoding with low-latency and anti-stutter defaults)
-        IJKCode softCodec = new IJKCode();
-        softCodec.setName("软解码");
-        LinkedHashMap<String, String> softOpt = new LinkedHashMap<>();
-        softOpt.put("4|mediacodec", "0");
-        softOpt.put("4|framedrop", "1");
-        softOpt.put("4|packet-buffering", "1");
-        softOpt.put("4|first-high-water-mark-ms", "1200");
-        softOpt.put("4|next-high-water-mark-ms", "2500");
-        softOpt.put("4|last-high-water-mark-ms", "300000");  // 点播最多向前预读 5 分钟
-        softOpt.put("4|max-buffer-size", "100663296");       // 96MB 内存水库
-        softOpt.put("4|accurate-seek-timeout", "300");
-        softOpt.put("1|fflags", "fastseek");
-        softOpt.put("1|dns_cache_clear", "1");
-        softOpt.put("1|reconnect", "1");
-        softCodec.setOption(softOpt);
-
-        if (!"软解码".equals(selectedName)) {
-            hardCodec.selected(true);
-            softCodec.selected(false);
-        } else {
-            softCodec.selected(true);
-            hardCodec.selected(false);
-        }
-        list.add(hardCodec);
-        list.add(softCodec);
-        return list;
+        return IjkCodecCatalog.getDefaultIjkCodes(selectedName);
     }
 
     public List<IJKCode> getmIjkCodes() {
@@ -1575,16 +1408,6 @@ public class ApiConfig {
         if (NullUtil.isNull(mIjkCodes) || mIjkCodes.isEmpty()) {
             mIjkCodes = getDefaultIjkCodes(name);
         }
-        for (IJKCode code : mIjkCodes) {
-            if (code != null && code.getName() != null && code.getName().equals(name)) {
-                if (HawkConfig.IJK_CODEC_DEFAULT.equals(name) && (code.getOption() == null
-                        || !"1".equals(code.getOption().get("4|mediacodec")))) {
-                    return createHardwareCodec();
-                }
-                return code;
-            }
-        }
-        if (HawkConfig.IJK_CODEC_DEFAULT.equals(name)) return createHardwareCodec();
-        return mIjkCodes.isEmpty() ? new IJKCode() : mIjkCodes.get(0);
+        return IjkCodecCatalog.findCodec(mIjkCodes, name);
     }
 }
