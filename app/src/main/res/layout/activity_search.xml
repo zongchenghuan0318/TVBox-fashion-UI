@@ -16,7 +16,7 @@
         android:clipChildren="false"
         android:clipToPadding="false"
         android:orientation="vertical"
-        android:padding="16mm">
+        android:padding="20mm">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -99,7 +99,7 @@
                     android:layout_width="wrap_content"
                     android:minWidth="@dimen/vs_60"
                     android:layout_height="wrap_content"
-                    android:minHeight="@dimen/vs_42"
+                    android:minHeight="46mm"
                     android:layout_marginLeft="@dimen/vs_8"
                     android:background="@drawable/selector_user_focus"
                     android:clickable="true"
