@@ -141,7 +141,7 @@ tasks.whenTaskAdded { task ->
 
 repositories {
     flatDir {
-        dirs 'libs'
+        dirs project(':player').file('libs')
     }
 }
 
@@ -172,7 +172,6 @@ dependencies {
     implementation 'com.orhanobut:hawk:2.0.1'
 
     implementation project(":player")
-    implementation(name: 'uiSupport-release', ext: 'aar')
 
     implementation 'com.owen:tv-recyclerview:3.0.0'
     implementation 'com.github.getActivity:XXPermissions:13.6'

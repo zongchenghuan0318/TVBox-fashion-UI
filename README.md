@@ -5,8 +5,8 @@
 面向电视大屏的多源影视聚合客户端
 
 [![Android](https://img.shields.io/badge/Android-5.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
-[![Version](https://img.shields.io/badge/version-1.7.22-6c5ce7)](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/tag/v1.7.22)
-[![Architecture](https://img.shields.io/badge/ABI-armeabi--v7a-111111)](#当前版本)
+[![Version](https://img.shields.io/badge/version-1.7.32-6c5ce7)](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/tag/v1.7.32)
+[![Architecture](https://img.shields.io/badge/ABI-armeabi--v7a%20%7C%20arm64--v8a-111111)](#当前版本)
 
 </div>
 
@@ -37,13 +37,13 @@ Z影视是一款以电视盒子和智能电视为主要使用场景的 Android �
 | --- | --- |
 | 应用名称 | Z影视 |
 | 包名 | `com.studio.osc` |
-| 当前版本 | `v1.7.22` |
-| versionCode | `221` |
+| 当前版本 | `v1.7.32` |
+| versionCode | `231` |
 | 最低系统 | Android 5.0（API 21） |
 | 主要设备 | Android TV、电视盒子、智能电视 |
 | 其他设备 | 手机、平板横屏使用 |
-| CPU 架构 | `armeabi-v7a` |
-| 最新发布 | [GitHub Release v1.7.22](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/tag/v1.7.22) |
+| CPU 架构 | `armeabi-v7a`、`arm64-v8a` |
+| 最新发布 | [GitHub Release v1.7.32](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/tag/v1.7.32) |
 
 近期启动与切源改动已通过 21 项回归测试，正式包已通过构建和签名校验。电视切源退出问题是否完全消除，以及不同设备上的启动耗时，仍需设备日志和真机复测确认。
 
@@ -57,7 +57,7 @@ Z影视是一款以电视盒子和智能电视为主要使用场景的 Android �
 - `update.json`：应用内更新使用的版本清单。
 - `SHA256SUMS.txt`：APK 的 SHA-256 校验值。
 
-当前版本直接下载：[Z.apk v1.7.22](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/download/v1.7.22/Z.apk)
+当前版本直接下载：[Z.apk v1.7.32](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/download/v1.7.32/Z.apk)
 
 ### 电视盒子或智能电视
 
@@ -420,6 +420,54 @@ $env:JAVA_HOME = 'C:\Program Files\Microsoft\jdk-11.0.16.101-hotspot'
 - 应用更新清单包含版本号、下载地址、文件大小和 SHA-256，安装前会校验包名、版本和签名。
 
 ## 版本记录
+
+### v1.7.32
+
+- 同步恢复 Gitee 主线路与 GitHub 备用线路双通道正式发布，支持从 Gitee 优先检测并下载更新安装包。
+- 修复双通道发版脚本的 TLS 1.2 协议协商与凭据回退逻辑，提升发版稳定性。
+
+### v1.7.31
+
+- 修复网盘登录态不生效问题，完整保留站点配置中 JSON 对象/数组格式的 `ext` 字段，并在登录或修改配置后自动重置缓存爬虫实例。
+- 修复搜索页在触屏模式下反复按返回键无法退回首页的死循环问题，并加固首页经典侧边栏的触屏返回处理。
+- 修复部分盘搜详情缺少影片 ID 时的收藏状态空指针闪退，以及设置页关闭时的网盘弹窗泄漏。
+
+### v1.7.30
+
+- 优化点播配置源切换，改为实测新配置站点并并行预热爬虫 JAR，支持候选源回退与中文域名爬虫包地址归一化。
+- 优化搜索页显示优先级，每套点播源独立记住搜索源排序与勾选状态。
+- 修复加载中退后台后仍自动起播的问题，完善 Surface 绑定与释放，并补充 `configChanges` 减少旋屏重建。
+
+### v1.7.29
+
+- 修复 Android 7.1.2 等旧版系统启动时因 `ThreadLocal.withInitial()` 闪退的问题，兼容 Android 5.x/6.x 站点排序及 JS 爬虫结果处理。
+- 设置和搜索页新增网盘配置入口，改善网盘直链、本地代理流与多画质地址处理，并将 HTTP 分类解析移到后台。
+
+### v1.7.28
+
+- 搜索热词优先使用首页片单，缺少可用缓存时依次尝试 B 站影视榜单和当前点播源推荐，并按 24 小时更新。
+- 优化多源搜索、超时收尾、结果合并、电视搜索键盘、扫码推送与遥控器焦点。
+
+### v1.7.27
+
+- 增加 `arm64-v8a` 支持，保留 `armeabi-v7a`，提供双架构安装包。
+- 统一 IJK 库加载入口，兼容三段式动态库加载。
+
+### v1.7.26
+
+- 详情页先展示已有影片基本信息并单独显示选集加载状态；分类页增加列表缓存与后台刷新；播放时预解析下一集地址。
+
+### v1.7.25
+
+- 优化设置页、通用弹窗、遥控器焦点、搜索页、直播源管理、选集面板与续播体验。
+
+### v1.7.24
+
+- 点播配置切换增加首页准备阶段，失败或超时保留原配置并支持重试，避免损坏当前状态。
+
+### v1.7.23
+
+- 调整直播源管理页布局与遥控器操作、设置页返回焦点逻辑和首页顶部快捷入口排列，增强异常保护与日志记录。
 
 ### v1.7.22
 

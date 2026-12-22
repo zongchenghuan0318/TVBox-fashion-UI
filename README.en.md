@@ -17,10 +17,10 @@ For first-time setup, see the **[Z影视 User Guide](./使用指南.md)** (Chine
 
 | Item | Details |
 | --- | --- |
-| Current version | v1.7.22 (versionCode 221) |
+| Current version | v1.7.32 (versionCode 231) |
 | Requirements | Android 5.0 or later |
 | Devices | TV boxes and smart TVs (primary); phones and tablets in landscape |
-| CPU architecture | armeabi-v7a only |
+| CPU architecture | armeabi-v7a, arm64-v8a |
 | App updates | Check manually in Settings, or enable automatic check at launch |
 
 ---
@@ -29,7 +29,7 @@ For first-time setup, see the **[Z影视 User Guide](./使用指南.md)** (Chine
 
 Download the signed `Z.apk` from the latest GitHub release. Each release includes `update.json` and `SHA256SUMS.txt` for update metadata and integrity checks.
 
-[Release v1.7.22](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/tag/v1.7.22) · [Download Z.apk](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/download/v1.7.22/Z.apk)
+[Release v1.7.32](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/tag/v1.7.32) · [Download Z.apk](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/download/v1.7.32/Z.apk)
 
 ## Features
 
@@ -115,6 +115,13 @@ Download the signed `Z.apk` from the latest GitHub release. Each release include
 
 ## Recent updates
 
+- **1.7.32**: Restored dual-channel releases with Gitee as the primary update source and GitHub as fallback; fixed TLS 1.2 negotiation and credential fallback in release scripts.
+- **1.7.31**: Fixed cloud-drive login state preservation and hot reload of cached crawler instances, touch-mode back-navigation loops on Search, and detail/dialog edge-case crashes.
+- **1.7.30**: Improved config switching with live site probing and parallel JAR preheating, per-config search source priority persistence, and background playback stability.
+- **1.7.29**: Fixed `ThreadLocal.withInitial()` crashes on older Android versions (e.g. 7.1.2), added cloud-drive config entries in Settings/Search, and moved HTTP category parsing off the main thread.
+- **1.7.28**: Upgraded search hot words (home list → Bilibili rank → current source), multi-source search merging, TV keyboard/push UX, and focus handling.
+- **1.7.27**: Added `arm64-v8a` support alongside `armeabi-v7a` for dual-ABI APKs and unified IJK native library loading.
+- **1.7.23–1.7.26**: Improved live source management, config-switch preparation and rollback, Settings/Search/player UI polish, category caching, and next-episode pre-resolution.
 - **1.7.22**: Restored `https://ysc.tengxuntaobao.win/` as the default pinned config.
 - **1.7.21**: Added background crawler JAR preloading 3 seconds after Home is visible and config-ready.
 - **1.7.20**: Reused the existing Home screen when returning from Settings, invalidated stale source callbacks and added a 12-second startup-cover timeout.
