@@ -5,7 +5,7 @@
 面向电视大屏的多源影视聚合客户端
 
 [![Android](https://img.shields.io/badge/Android-5.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
-[![Version](https://img.shields.io/badge/version-1.7.32-6c5ce7)](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/tag/v1.7.32)
+[![Version](https://img.shields.io/badge/version-1.7.33-6c5ce7)](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/tag/v1.7.33)
 [![Architecture](https://img.shields.io/badge/ABI-armeabi--v7a%20%7C%20arm64--v8a-111111)](#当前版本)
 
 </div>
@@ -37,13 +37,13 @@ Z影视是一款以电视盒子和智能电视为主要使用场景的 Android �
 | --- | --- |
 | 应用名称 | Z影视 |
 | 包名 | `com.studio.osc` |
-| 当前版本 | `v1.7.32` |
-| versionCode | `231` |
+| 当前版本 | `v1.7.33` |
+| versionCode | `232` |
 | 最低系统 | Android 5.0（API 21） |
 | 主要设备 | Android TV、电视盒子、智能电视 |
 | 其他设备 | 手机、平板横屏使用 |
 | CPU 架构 | `armeabi-v7a`、`arm64-v8a` |
-| 最新发布 | [GitHub Release v1.7.32](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/tag/v1.7.32) |
+| 最新发布 | [GitHub Release v1.7.33](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/tag/v1.7.33) |
 
 近期启动与切源改动已通过 21 项回归测试，正式包已通过构建和签名校验。电视切源退出问题是否完全消除，以及不同设备上的启动耗时，仍需设备日志和真机复测确认。
 
@@ -57,7 +57,7 @@ Z影视是一款以电视盒子和智能电视为主要使用场景的 Android �
 - `update.json`：应用内更新使用的版本清单。
 - `SHA256SUMS.txt`：APK 的 SHA-256 校验值。
 
-当前版本直接下载：[Z.apk v1.7.32](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/download/v1.7.32/Z.apk)
+当前版本直接下载：[Z.apk v1.7.33](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/download/v1.7.33/Z.apk)
 
 ### 电视盒子或智能电视
 
@@ -420,6 +420,13 @@ $env:JAVA_HOME = 'C:\Program Files\Microsoft\jdk-11.0.16.101-hotspot'
 - 应用更新清单包含版本号、下载地址、文件大小和 SHA-256，安装前会校验包名、版本和签名。
 
 ## 版本记录
+
+### v1.7.33
+
+- 点播播放页新增双模投屏（Z影视同应用接力 + 标准 DLNA + 智能中转代理）与全屏投屏控制面板。
+- 首页五大分类升级为「豆瓣 + 爱奇艺 + B站」三层官方片库引擎，自带多维筛选与自动容灾。
+- 全面升级搜索页视觉与排版：右侧一体滚动热词榜单 + 4 列竖海报推荐墙、4 列圆角竖海报结果网格、键盘层级与常驻顶栏。
+- 修复手机冷启动横屏字体大小撕裂与顶栏重叠，清理未用资源并清零 Lint Error。
 
 ### v1.7.32
 

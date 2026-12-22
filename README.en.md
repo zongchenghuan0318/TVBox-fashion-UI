@@ -17,7 +17,7 @@ For first-time setup, see the **[Z影视 User Guide](./使用指南.md)** (Chine
 
 | Item | Details |
 | --- | --- |
-| Current version | v1.7.32 (versionCode 231) |
+| Current version | v1.7.33 (versionCode 232) |
 | Requirements | Android 5.0 or later |
 | Devices | TV boxes and smart TVs (primary); phones and tablets in landscape |
 | CPU architecture | armeabi-v7a, arm64-v8a |
@@ -29,7 +29,7 @@ For first-time setup, see the **[Z影视 User Guide](./使用指南.md)** (Chine
 
 Download the signed `Z.apk` from the latest GitHub release. Each release includes `update.json` and `SHA256SUMS.txt` for update metadata and integrity checks.
 
-[Release v1.7.32](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/tag/v1.7.32) · [Download Z.apk](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/download/v1.7.32/Z.apk)
+[Release v1.7.33](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/tag/v1.7.33) · [Download Z.apk](https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/download/v1.7.33/Z.apk)
 
 ## Features
 
@@ -115,6 +115,7 @@ Download the signed `Z.apk` from the latest GitHub release. Each release include
 
 ## Recent updates
 
+- **1.7.33**: Added dual-mode casting on VOD playback (ZMovie relay + standard DLNA with auto LAN stream proxy and full remote overlay); upgraded the 5 home categories to a 3-tier official catalog engine (Douban + iQIYI + Bilibili); redesigned Search with unified scrolling hot words + 4-column poster recommendations and 4-column vertical result posters; fixed portrait-to-landscape cold-start AutoSize scaling distortion and cleared all Lint errors.
 - **1.7.32**: Restored dual-channel releases with Gitee as the primary update source and GitHub as fallback; fixed TLS 1.2 negotiation and credential fallback in release scripts.
 - **1.7.31**: Fixed cloud-drive login state preservation and hot reload of cached crawler instances, touch-mode back-navigation loops on Search, and detail/dialog edge-case crashes.
 - **1.7.30**: Improved config switching with live site probing and parallel JAR preheating, per-config search source priority persistence, and background playback stability.

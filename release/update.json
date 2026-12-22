@@ -1,9 +1,9 @@
 {
-    "versionCode":  231,
-    "versionName":  "1.7.32",
-    "changelog":  "# 1.7.32\n\n- 同步恢复 Gitee 主线路与 GitHub 备用线路双通道正式发布，支持从 Gitee 优先检测并下载更新安装包。\n- 修复双通道发版脚本的 TLS 1.2 协议协商与凭据回退逻辑，提升发版稳定性。",
-    "apkUrl":  "https://gitee.com/ad159753/TVBox-fashion-UI/releases/download/v1.7.32/Z.apk",
-    "apkUrlFallback":  "https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/download/v1.7.32/Z.apk",
-    "sha256":  "9516edac7bd0cbc3aa56ae361cff3c62e82abb2239e91bf9a456d1e54dfb5528",
-    "size":  33960595
+  "versionCode": 232,
+  "versionName": "1.7.33",
+  "changelog": "# 1.7.33\n\n- 点播播放页新增双模投屏功能：同一弹窗自动发现「Z影视接力（优先推荐）」与标准 DLNA 电视/盒子，提供播放/暂停、进度拖动、上/下一集、音量调节、切换设备与退出本地续播控制面板；支持带请求头及本地代理流的自动局域网中转转发。\n- 首页五大分类（电影 / 电视剧 / 综艺 / 动漫 / 纪录片）升级为「豆瓣 + 爱奇艺 + B站」三层官方片库引擎，自带排序/地区/类型/年份筛选与自动容灾；同步为点播采集源补充多源故障转移与 HTTPS 升级。\n- 全面升级搜索页视觉与布局：右侧初始空白区升级为一体滚动的「热门搜索」榜单网格与「大家都在看」4 列标准 2:3 竖海报推荐墙；搜索结果升级为 4 列圆角竖海报网格与聚焦悬浮抬升；优化键盘主次层级、输入框聚焦反馈、扫码白底卡片、常驻顶栏与精简列表行样式。\n- 修复手机从竖屏桌面冷启动横屏页面时的 AutoSize 字体大小撕裂与顶栏重叠问题。\n- 清理未用资源、去重重复依赖库、补充 Android TV 可选硬件特性声明与旧版数据库迁移加固，清零全部 Lint Error。",
+  "apkUrl": "https://gitee.com/ad159753/TVBox-fashion-UI/releases/download/v1.7.33/Z.apk",
+  "apkUrlFallback": "https://github.com/zongchenghuan0318/TVBox-fashion-UI/releases/download/v1.7.33/Z.apk",
+  "sha256": "d54713f44872aed2de33811bfc1572bbb32038c013fbc4e86ad9282ceca9c2b9",
+  "size": 33983356
 }
