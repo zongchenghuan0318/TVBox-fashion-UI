@@ -420,107 +420,59 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:paddingLeft="16mm"
-            android:paddingTop="12mm"
-            android:paddingRight="16mm"
-            android:paddingBottom="16mm">
+            android:clipChildren="true"
+            android:clipToPadding="true"
+            android:paddingLeft="12mm"
+            android:paddingTop="4mm"
+            android:paddingRight="12mm"
+            android:paddingBottom="10mm">
 
             <com.owen.tvrecyclerview.widget.TvRecyclerView
                 android:id="@+id/sortRV"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:clipChildren="false"
+                android:clipChildren="true"
                 android:clipToPadding="false"
+                android:paddingLeft="4mm"
+                android:paddingTop="6mm"
+                android:paddingRight="4mm"
+                android:paddingBottom="8mm"
                 android:visibility="invisible"
                 android:nextFocusLeft="@+id/keyBoardRoot"
-                app:tv_horizontalSpacingWithMargins="@dimen/vs_5"
+                app:tv_horizontalSpacingWithMargins="@dimen/vs_4"
                 app:tv_selectedItemIsCentered="false"
-                app:tv_verticalSpacingWithMargins="@dimen/vs_5" />
+                app:tv_verticalSpacingWithMargins="@dimen/vs_4" />
 
-            <!-- 初始推荐态：上方多列热门搜索词 + 下方精选电影竖海报墙 -->
-            <LinearLayout
+            <!-- 初始推荐态：热词作为顶部 Header 随推荐海报墙一体滚动，绝不遮盖重影 -->
+            <FrameLayout
                 android:id="@+id/llSearchGuide"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:orientation="vertical"
+                android:clipChildren="true"
+                android:clipToPadding="true"
                 android:visibility="visible">
 
-                <LinearLayout
-                    android:id="@+id/llGuideHotSection"
+                <com.owen.tvrecyclerview.widget.TvRecyclerView
+                    android:id="@+id/rvGuideRecommend"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:clipChildren="false"
+                    android:layout_height="match_parent"
+                    android:clipChildren="true"
                     android:clipToPadding="false"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginLeft="4mm"
-                        android:layout_marginBottom="6mm"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="热门搜索"
-                        android:textColor="@color/settings_text_secondary"
-                        android:textSize="15mm" />
-
-                    <com.owen.tvrecyclerview.widget.TvRecyclerView
-                        android:id="@+id/rvGuideHotWords"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:clipChildren="false"
-                        android:clipToPadding="false"
-                        android:overScrollMode="never"
-                        app:tv_horizontalSpacingWithMargins="2mm"
-                        app:tv_selectedItemIsCentered="false"
-                        app:tv_verticalSpacingWithMargins="2mm" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/llGuideRecommendSection"
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:layout_marginTop="12mm"
-                    android:clipChildren="false"
-                    android:clipToPadding="false"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginLeft="4mm"
-                        android:layout_marginBottom="6mm"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="大家都在看"
-                        android:textColor="@color/settings_text_secondary"
-                        android:textSize="15mm" />
-
-                    <com.owen.tvrecyclerview.widget.TvRecyclerView
-                        android:id="@+id/rvGuideRecommend"
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        android:layout_weight="1"
-                        android:clipChildren="false"
-                        android:clipToPadding="false"
-                        app:tv_horizontalSpacingWithMargins="@dimen/vs_4"
-                        app:tv_selectedItemIsCentered="false"
-                        app:tv_verticalSpacingWithMargins="@dimen/vs_4" />
-                </LinearLayout>
+                    android:paddingLeft="4mm"
+                    android:paddingTop="6mm"
+                    android:paddingRight="4mm"
+                    android:paddingBottom="10mm"
+                    app:tv_horizontalSpacingWithMargins="@dimen/vs_4"
+                    app:tv_selectedItemIsCentered="false"
+                    app:tv_verticalSpacingWithMargins="@dimen/vs_4" />
 
                 <LinearLayout
                     android:id="@+id/llGuideFallbackHint"
                     android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
+                    android:layout_height="match_parent"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:visibility="visible">
+                    android:visibility="gone">
 
                     <ImageView
                         android:layout_width="56mm"
@@ -544,7 +496,7 @@
                         android:textColor="@color/settings_text_muted"
                         android:textSize="15mm" />
                 </LinearLayout>
-            </LinearLayout>
+            </FrameLayout>
 
             <!-- 首包到达前的居中加载反馈 -->
             <LinearLayout

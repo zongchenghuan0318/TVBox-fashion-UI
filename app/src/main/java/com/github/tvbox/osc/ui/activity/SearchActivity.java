@@ -140,7 +140,7 @@ public class SearchActivity extends BaseActivity {
     private int remoteQrSizePx;
     private View llSearchGuide;
     private View llGuideHotSection;
-    private View llGuideRecommendSection;
+    private View tvGuideRecommendTitle;
     private View llGuideFallbackHint;
     private TvRecyclerView rvGuideHotWords;
     private TvRecyclerView rvGuideRecommend;
@@ -410,10 +410,7 @@ public class SearchActivity extends BaseActivity {
             ivQRCode.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> generateRemoteQRCode());
         }
         llSearchGuide = findViewById(R.id.llSearchGuide);
-        llGuideHotSection = findViewById(R.id.llGuideHotSection);
-        llGuideRecommendSection = findViewById(R.id.llGuideRecommendSection);
         llGuideFallbackHint = findViewById(R.id.llGuideFallbackHint);
-        rvGuideHotWords = findViewById(R.id.rvGuideHotWords);
         rvGuideRecommend = findViewById(R.id.rvGuideRecommend);
         llSearchLoading = findViewById(R.id.llSearchLoading);
         tvSearchLoadingTip = findViewById(R.id.tvSearchLoadingTip);
@@ -731,6 +728,20 @@ public class SearchActivity extends BaseActivity {
     }
 
     private void initGuideRecommendViews() {
+        if (rvGuideRecommend == null) return;
+        rvGuideRecommend.setHasFixedSize(false);
+        rvGuideRecommend.setItemAnimator(null);
+        rvGuideRecommend.setLayoutManager(SafeTvLayoutManagers.grid(this.mContext, resolveSearchGridColumns()));
+        guideRecommendAdapter = new SearchRecommendAdapter();
+        guideRecommendAdapter.setHeaderAndEmpty(true);
+
+        View header = getLayoutInflater().inflate(R.layout.header_search_guide, rvGuideRecommend, false);
+        llGuideHotSection = header.findViewById(R.id.llGuideHotSection);
+        rvGuideHotWords = header.findViewById(R.id.rvGuideHotWords);
+        tvGuideRecommendTitle = header.findViewById(R.id.tvGuideRecommendTitle);
+        guideRecommendAdapter.addHeaderView(header);
+        rvGuideRecommend.setAdapter(guideRecommendAdapter);
+
         if (rvGuideHotWords != null) {
             rvGuideHotWords.setHasFixedSize(true);
             rvGuideHotWords.setItemAnimator(null);
@@ -755,47 +766,50 @@ public class SearchActivity extends BaseActivity {
                 selectGuideHotWord(position);
             });
         }
-        if (rvGuideRecommend != null) {
-            rvGuideRecommend.setHasFixedSize(true);
-            rvGuideRecommend.setItemAnimator(null);
-            rvGuideRecommend.setLayoutManager(SafeTvLayoutManagers.grid(this.mContext, resolveSearchGridColumns()));
-            guideRecommendAdapter = new SearchRecommendAdapter();
-            rvGuideRecommend.setAdapter(guideRecommendAdapter);
-            rvGuideRecommend.setOnItemListener(new TvRecyclerView.OnItemListener() {
-                @Override
-                public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
-                    if (itemView != null && !SeniorMode.isEnabled()) {
-                        itemView.animate().cancel();
-                        itemView.animate().scaleX(1.0f).scaleY(1.0f).translationZ(0f).setDuration(150).start();
-                        if (lastScaledRecommendItem == itemView) lastScaledRecommendItem = null;
-                    }
-                }
 
-                @Override
-                public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
-                    if (itemView != null && !SeniorMode.isEnabled()) {
-                        if (lastScaledRecommendItem != null && lastScaledRecommendItem != itemView) {
-                            lastScaledRecommendItem.animate().cancel();
-                            lastScaledRecommendItem.setScaleX(1.0f);
-                            lastScaledRecommendItem.setScaleY(1.0f);
-                            lastScaledRecommendItem.setTranslationZ(0f);
-                        }
-                        itemView.animate().cancel();
-                        itemView.animate().scaleX(1.05f).scaleY(1.05f).translationZ(12f).setDuration(150).start();
-                        lastScaledRecommendItem = itemView;
-                    }
+        rvGuideRecommend.setOnItemListener(new TvRecyclerView.OnItemListener() {
+            @Override
+            public void onItemPreSelected(TvRecyclerView parent, View itemView, int position) {
+                int dataPos = position - guideRecommendAdapter.getHeaderLayoutCount();
+                if (dataPos >= 0 && itemView != null && !SeniorMode.isEnabled()) {
+                    itemView.animate().cancel();
+                    itemView.animate().scaleX(1.0f).scaleY(1.0f).translationZ(0f).setDuration(150).start();
+                    if (lastScaledRecommendItem == itemView) lastScaledRecommendItem = null;
                 }
+            }
 
-                @Override
-                public void onItemClick(TvRecyclerView parent, View itemView, int position) {
-                    selectGuideRecommend(position);
+            @Override
+            public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
+                int dataPos = position - guideRecommendAdapter.getHeaderLayoutCount();
+                if (dataPos < 0) {
+                    resetRecommendItemScale();
+                    return;
                 }
-            });
-            guideRecommendAdapter.setOnItemClickListener((adapter, view, position) -> {
-                FastClickCheckUtil.check(view, 350);
-                selectGuideRecommend(position);
-            });
-        }
+                if (itemView != null && !SeniorMode.isEnabled()) {
+                    if (lastScaledRecommendItem != null && lastScaledRecommendItem != itemView) {
+                        lastScaledRecommendItem.animate().cancel();
+                        lastScaledRecommendItem.setScaleX(1.0f);
+                        lastScaledRecommendItem.setScaleY(1.0f);
+                        lastScaledRecommendItem.setTranslationZ(0f);
+                    }
+                    itemView.animate().cancel();
+                    itemView.animate().scaleX(1.05f).scaleY(1.05f).translationZ(12f).setDuration(150).start();
+                    lastScaledRecommendItem = itemView;
+                }
+            }
+
+            @Override
+            public void onItemClick(TvRecyclerView parent, View itemView, int position) {
+                int dataPos = position - guideRecommendAdapter.getHeaderLayoutCount();
+                if (dataPos >= 0) {
+                    selectGuideRecommend(dataPos);
+                }
+            }
+        });
+        guideRecommendAdapter.setOnItemClickListener((adapter, view, position) -> {
+            FastClickCheckUtil.check(view, 350);
+            selectGuideRecommend(position);
+        });
     }
 
     private void selectGuideHotWord(int position) {
@@ -830,11 +844,24 @@ public class SearchActivity extends BaseActivity {
         List<Movie.Video> picks = readGuideRecommendVideos();
         boolean hasPicks = !picks.isEmpty();
         guideRecommendAdapter.setNewData(picks);
-        if (llGuideRecommendSection != null) {
-            llGuideRecommendSection.setVisibility(hasPicks ? View.VISIBLE : View.GONE);
+        if (tvGuideRecommendTitle != null) {
+            tvGuideRecommendTitle.setVisibility(hasPicks ? View.VISIBLE : View.GONE);
         }
+        updateGuideFallbackVisibility();
+        if (rvGuideRecommend != null) {
+            rvGuideRecommend.scrollToPosition(0);
+        }
+    }
+
+    private void updateGuideFallbackVisibility() {
+        boolean hasPicks = guideRecommendAdapter != null && !guideRecommendAdapter.getData().isEmpty();
+        boolean hasHot = guideWordAdapter != null && !guideWordAdapter.getData().isEmpty();
+        boolean showFallback = !hasPicks && !hasHot;
         if (llGuideFallbackHint != null) {
-            llGuideFallbackHint.setVisibility(hasPicks ? View.GONE : View.VISIBLE);
+            llGuideFallbackHint.setVisibility(showFallback ? View.VISIBLE : View.GONE);
+        }
+        if (rvGuideRecommend != null) {
+            rvGuideRecommend.setVisibility(showFallback ? View.GONE : View.VISIBLE);
         }
     }
 
@@ -1687,6 +1714,7 @@ public class SearchActivity extends BaseActivity {
             if (llGuideHotSection != null) {
                 llGuideHotSection.setVisibility(batch.isEmpty() ? View.GONE : View.VISIBLE);
             }
+            updateGuideFallbackVisibility();
         }
         updateHotWordPanel(false);
     }
