@@ -1,4 +1,4 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 param(
     [Parameter(Mandatory = $true)][string]$NotesFile,
     [switch]$PrepareOnly
@@ -64,6 +64,17 @@ try {
         $taskGiteeHeaders = @{ Authorization = "Bearer $taskGiteeToken"; 'User-Agent' = 'ZMovie-Release' }
     }
 
+    $taskGradleText = Get-Content -LiteralPath 'app/build.gradle' -Raw -Encoding UTF8
+    $taskVerCode = if ($taskGradleText -match 'versionCode\s+(\d+)') { $Matches[1] } else { throw 'Cannot read versionCode from app/build.gradle.' }
+    $taskVerName = if ($taskGradleText -match "versionName\s+['""]([^'""]+)['""]") { $Matches[1] } else { throw 'Cannot read versionName from app/build.gradle.' }
+    $taskReadme = Get-Content -LiteralPath 'README.md' -Raw -Encoding UTF8
+    if ($taskReadme -notmatch [regex]::Escape("``v$taskVerName``") -or $taskReadme -notmatch [regex]::Escape("``$taskVerCode``")) {
+        throw "README.md is out of sync with app/build.gradle (expected v$taskVerName / $taskVerCode)."
+    }
+    $taskReadmeEn = Get-Content -LiteralPath 'README.en.md' -Raw -Encoding UTF8
+    if ($taskReadmeEn -notmatch [regex]::Escape("v$taskVerName (versionCode $taskVerCode)")) {
+        throw "README.en.md is out of sync with app/build.gradle (expected v$taskVerName (versionCode $taskVerCode))."
+    }
     $taskLocal = Get-Content -LiteralPath 'local.properties' | Where-Object { $_ -match '^sdk\.dir=' } | Select-Object -First 1
     $taskSdk = ($taskLocal -split '=', 2)[1].Trim().Replace('\\', '\').Replace('\:', ':')
     $taskAapt = Join-Path $taskSdk 'build-tools/30.0.3/aapt.exe'
